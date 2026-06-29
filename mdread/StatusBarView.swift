@@ -1,15 +1,21 @@
 import SwiftUI
 
-/// A slim bar pinned below the window toolbar, reporting how long the open
-/// document took to read and parse.
+/// A slim bar pinned below the window toolbar, reporting two distinct phases:
+/// how long the document took to read and parse, and how long it then took to
+/// render on screen.
 struct StatusBarView: View {
     let document: MarkdownDocument
+    /// Time from parse completion to the rendered view appearing. Nil until
+    /// the view has reported it.
+    var viewDuration: TimeInterval?
 
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "stopwatch")
                 .font(.system(size: 10, weight: .medium))
-            Text(timingText)
+            Text("Time to parse: \(Self.format(document.parseDuration))")
+            Text("·")
+            Text("Time to view: \(viewDuration.map(Self.format) ?? "…")")
             Spacer(minLength: 0)
         }
         .font(.system(size: 11, design: .monospaced))
@@ -21,15 +27,14 @@ struct StatusBarView: View {
         .overlay(alignment: .bottom) { Divider() }
     }
 
-    private var timingText: String {
-        let seconds = document.openDuration
+    private static func format(_ seconds: TimeInterval) -> String {
         if seconds < 1 {
             let milliseconds = seconds * 1000
             let formatted = milliseconds < 10
                 ? String(format: "%.1f", milliseconds)
                 : String(format: "%.0f", milliseconds)
-            return "Opened in \(formatted) ms"
+            return "\(formatted) ms"
         }
-        return "Opened in \(String(format: "%.2f", seconds)) s"
+        return "\(String(format: "%.2f", seconds)) s"
     }
 }

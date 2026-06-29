@@ -9,6 +9,9 @@ final class ReaderState {
     var document: MarkdownDocument?
     var errorMessage: String?
     var textScale: Double
+    /// Time from parse completion to the rendered document appearing on screen.
+    /// Nil until the view reports it for the current document.
+    var viewDuration: TimeInterval?
 
     @ObservationIgnored private var loadGeneration = 0
 
@@ -39,12 +42,20 @@ final class ReaderState {
         guard generation == loadGeneration else { return }
         switch outcome {
         case .loaded(let document):
+            self.viewDuration = nil
             self.document = document
             self.errorMessage = nil
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
         case .failed(let message):
             self.errorMessage = message
         }
+    }
+
+    /// Records how long it took from parse completion until the rendered
+    /// document first appeared on screen. Called once per loaded document.
+    func markViewed() {
+        guard let document, viewDuration == nil else { return }
+        viewDuration = Date().timeIntervalSince(document.parsedAt)
     }
 
     /// Reads and parses the file off the main actor, so a large document
@@ -57,12 +68,14 @@ final class ReaderState {
             let startedAt = Date()
             let source = try readString(at: url)
             let blocks = MarkdownParser.parse(source)
-            let openDuration = Date().timeIntervalSince(startedAt)
+            let parsedAt = Date()
+            let parseDuration = parsedAt.timeIntervalSince(startedAt)
             return .loaded(MarkdownDocument(
                 url: url,
                 source: source,
                 blocks: blocks,
-                openDuration: openDuration
+                parseDuration: parseDuration,
+                parsedAt: parsedAt
             ))
         } catch {
             return .failed(error.localizedDescription)

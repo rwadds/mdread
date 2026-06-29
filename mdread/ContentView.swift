@@ -12,8 +12,9 @@ struct ContentView: View {
         Group {
             if let document = reader.document {
                 VStack(spacing: 0) {
-                    StatusBarView(document: document)
+                    StatusBarView(document: document, viewDuration: reader.viewDuration)
                     MarkdownView(blocks: document.blocks, textScale: reader.textScale, baseURL: document.url)
+                        .onAppear { reader.markViewed() }
                 }
                 .id(document.id)
                 .navigationTitle(document.title)

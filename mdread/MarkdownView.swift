@@ -463,30 +463,55 @@ private struct TableView: View {
     let textScale: Double
     let path: [Int]
     @Environment(FindState.self) private var find
+    /// Width offered to the table, measured from the reading column. Drives how
+    /// wide each cell may grow before its text wraps, so the whole table fits
+    /// on screen rather than scrolling off the right edge.
+    @State private var availableWidth: CGFloat = 0
+
+    private static let cellHorizontalPadding: CGFloat = 14
+
+    private var columnCount: Int {
+        max(headers.count, rows.map(\.count).max() ?? 0)
+    }
+
+    /// The most a cell's text may occupy: an even share of the available width,
+    /// minus padding. Falls back to a sensible width before the first measure.
+    private var cellMaxWidth: CGFloat {
+        guard availableWidth > 0, columnCount > 0 else { return 380 }
+        let perColumn = availableWidth / CGFloat(columnCount)
+        return max(perColumn - Self.cellHorizontalPadding * 2, 48)
+    }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+        Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow {
+                ForEach(Array(headers.enumerated()), id: \.offset) { index, value in
+                    cell(value, column: index, isHeader: true, cellPath: path + [-1, index])
+                        .gridColumnAlignment(columnAlignment(index))
+                }
+            }
+            Divider()
+            ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
                 GridRow {
-                    ForEach(Array(headers.enumerated()), id: \.offset) { index, value in
-                        cell(value, column: index, isHeader: true, cellPath: path + [-1, index])
-                            .gridColumnAlignment(columnAlignment(index))
+                    ForEach(Array(row.enumerated()), id: \.offset) { index, value in
+                        cell(value, column: index, isHeader: false, cellPath: path + [rowIndex, index])
                     }
                 }
-                Divider()
-                ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
-                    GridRow {
-                        ForEach(Array(row.enumerated()), id: \.offset) { index, value in
-                            cell(value, column: index, isHeader: false, cellPath: path + [rowIndex, index])
-                        }
-                    }
-                    if rowIndex < rows.count - 1 {
-                        Divider().opacity(0.5)
-                    }
+                if rowIndex < rows.count - 1 {
+                    Divider().opacity(0.5)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { availableWidth = proxy.size.width }
+                    .onChange(of: proxy.size.width) { _, newWidth in
+                        availableWidth = newWidth
+                    }
+            }
+        }
     }
 
     private func cell(_ text: String, column: Int, isHeader: Bool, cellPath: [Int]) -> some View {
@@ -496,11 +521,20 @@ private struct TableView: View {
                            weight: isHeader ? .semibold : .regular,
                            design: .serif))
             .multilineTextAlignment(textAlignment(alignment))
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(.primary)
             .textSelection(.enabled)
-            .frame(maxWidth: 380)
-            .padding(.horizontal, 14)
+            .frame(maxWidth: cellMaxWidth, alignment: frameAlignment(alignment))
+            .padding(.horizontal, Self.cellHorizontalPadding)
             .padding(.vertical, 8)
+    }
+
+    private func frameAlignment(_ alignment: ColumnAlignment) -> Alignment {
+        switch alignment {
+        case .leading: return .leading
+        case .center: return .center
+        case .trailing: return .trailing
+        }
     }
 
     private func columnAlignment(_ column: Int) -> HorizontalAlignment {
