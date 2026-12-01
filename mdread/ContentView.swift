@@ -17,6 +17,13 @@ struct ContentView: View {
                 } detail: {
                     VStack(spacing: 0) {
                         StatusBarView(document: document, viewDuration: reader.viewDuration)
+                        if let folder = reader.imageFolderNeedingAccess {
+                            ImageAccessBanner(
+                                folderName: folder.lastPathComponent,
+                                onAllow: reader.grantImageFolderAccess,
+                                onDismiss: reader.dismissImageAccessBanner
+                            )
+                        }
                         MarkdownView(
                             blocks: document.blocks,
                             toc: reader.showsTableOfContents && !reader.showsTOCSidebar ? document.toc : [],
@@ -147,6 +154,39 @@ struct ContentView: View {
             }
         }
         return true
+    }
+}
+
+/// Shown under the status bar when the document's local images can't be read
+/// until the user grants mdread access to their folder.
+private struct ImageAccessBanner: View {
+    let folderName: String
+    let onAllow: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "photo.on.rectangle.angled")
+                .foregroundStyle(.secondary)
+            Text("This document has images in “\(folderName)”. Allow mdread to read that folder to show them.")
+                .font(.system(size: 12))
+                .lineLimit(2)
+            Spacer(minLength: 8)
+            Button("Allow Access…", action: onAllow)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            .buttonStyle(.borderless)
+            .help("Dismiss")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
     }
 }
 

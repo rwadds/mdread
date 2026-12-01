@@ -582,23 +582,8 @@ private struct ImageBlockView: View {
         )
     }
 
-    /// Resolves the raw Markdown destination to a loadable URL — remote URLs
-    /// pass through, local paths resolve against the document's directory.
     private var resolvedURL: URL? {
-        let trimmed = url.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return nil }
-        if let parsed = URL(string: trimmed), let scheme = parsed.scheme?.lowercased() {
-            if scheme == "http" || scheme == "https" || scheme == "file" {
-                return parsed
-            }
-        }
-        if trimmed.hasPrefix("/") {
-            return URL(fileURLWithPath: trimmed)
-        }
-        if let baseURL {
-            return URL(fileURLWithPath: trimmed, relativeTo: baseURL.deletingLastPathComponent())
-        }
-        return nil
+        ImageSource.resolve(url, baseURL: baseURL)
     }
 }
 

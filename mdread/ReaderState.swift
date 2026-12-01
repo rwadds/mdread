@@ -21,6 +21,9 @@ final class ReaderState {
     var navigationSpacing: NavigationSpacing {
         didSet { UserDefaults.standard.set(navigationSpacing.rawValue, forKey: Self.navigationSpacingKey) }
     }
+    /// Folder to ask the user for when the open document's local images lie
+    /// outside every folder granted so far. Nil when nothing is needed.
+    var imageFolderNeedingAccess: URL?
     /// Latest request to scroll the reader to a heading. A fresh value (new
     /// `id`) is issued per click, so re-selecting the same entry still jumps.
     var headingJump: HeadingJump?
@@ -69,6 +72,7 @@ final class ReaderState {
         switch outcome {
         case .loaded(let document):
             self.viewDuration = nil
+            self.imageFolderNeedingAccess = Self.folderNeedingAccess(for: document)
             self.document = document
             self.errorMessage = nil
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
@@ -108,6 +112,29 @@ final class ReaderState {
         } catch {
             return .failed(error.localizedDescription)
         }
+    }
+
+    /// The folder to request when some of `document`'s local images aren't
+    /// readable under the sandbox yet.
+    private static func folderNeedingAccess(for document: MarkdownDocument) -> URL? {
+        let images = ImageSource.localImageURLs(in: document.blocks, baseURL: document.url)
+        let access = FolderAccess.shared
+        let uncovered = images.filter { !access.covers($0) }
+        guard !uncovered.isEmpty else { return nil }
+        return FolderAccess.commonFolder(for: document.url, files: uncovered)
+    }
+
+    /// Asks the user to grant the folder holding the document's images, then
+    /// reloads so they render.
+    func grantImageFolderAccess() {
+        guard let folder = imageFolderNeedingAccess else { return }
+        if FolderAccess.shared.requestAccess(to: folder) {
+            reload()
+        }
+    }
+
+    func dismissImageAccessBanner() {
+        imageFolderNeedingAccess = nil
     }
 
     func presentOpenPanel() {
