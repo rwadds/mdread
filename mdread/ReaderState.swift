@@ -81,6 +81,8 @@ final class ReaderState {
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
         case .failed(let message):
             self.errorMessage = message
+        case .notText:
+            break // e.g. an image dropped on the window — ignore it quietly
         }
     }
 
@@ -96,6 +98,8 @@ final class ReaderState {
     private nonisolated func readAndParse(url: URL) async -> LoadOutcome {
         let needsAccess = url.startAccessingSecurityScopedResource()
         defer { if needsAccess { url.stopAccessingSecurityScopedResource() } }
+
+        guard TextFileCheck.isText(at: url) else { return .notText }
 
         do {
             let startedAt = Date()
@@ -253,6 +257,8 @@ struct HeadingJump: Equatable {
 private nonisolated enum LoadOutcome {
     case loaded(MarkdownDocument)
     case failed(String)
+    /// The file isn't text (an image, PDF, folder…); nothing should change.
+    case notText
 }
 
 private extension Comparable {
