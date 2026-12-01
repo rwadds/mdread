@@ -11,6 +11,8 @@ struct StatusBarView: View {
 
     var body: some View {
         HStack(spacing: 6) {
+            Text(Self.versionText)
+            Text("·")
             Image(systemName: "stopwatch")
                 .font(.system(size: 10, weight: .medium))
             Text("Time to parse: \(Self.format(document.parseDuration))")
@@ -26,6 +28,14 @@ struct StatusBarView: View {
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
     }
+
+    /// "v2.3 (14)" — marketing version and build number from the bundle.
+    private static let versionText: String = {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String
+        return build.map { "v\(version) (\($0))" } ?? "v\(version)"
+    }()
 
     private static func format(_ seconds: TimeInterval) -> String {
         if seconds < 1 {
