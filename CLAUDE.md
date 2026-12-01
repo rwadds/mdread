@@ -21,9 +21,18 @@ open -a "$(xcodebuild -project mdread.xcodeproj -scheme mdread -configuration De
 xcodebuild -project mdread.xcodeproj -scheme mdread clean
 ```
 
-`./build.sh --clean | --debug | --release` wraps the same commands. There is **no test target and no linter**; Xcode's compiler warnings are the only static checks. The repo-root `sample.md` and `test-*.md` files are manual test documents (see the README table).
+`./build.sh --clean | --debug | --release` wraps the same commands. There is no linter; Xcode's compiler warnings are the only static checks. The repo-root `sample.md` and `test-*.md` files are manual test documents (see the README table).
 
-The block parser has no UI dependencies, so it can be exercised without the app: compile `MarkdownParser.swift`, `MarkdownBlock.swift` and `HTMLText.swift` (add `InlineMarkdown.swift` / `HeadingAnchor.swift` if needed) with `swiftc -swift-version 6 -default-isolation MainActor` plus a `main.swift` that prints `MarkdownParser.parse(...)`. Diffing that output before/after a parser change across the repo's `.md` files is a quick regression check.
+### Tests
+
+Unit tests live in the `mdreadTests` target (Swift Testing, app-hosted, `@testable import mdread`) — the parser, anchors/TOC, text-file check, image path resolution, HTML/inline stripping and find indexing. Run them with:
+
+```sh
+xcodebuild -project mdread.xcodeproj -scheme mdread -destination 'platform=macOS' test
+# One suite/test: append -only-testing:mdreadTests/ListParsingTests/nestedList
+```
+
+Most parser tests pin down a bug that was found and fixed — when you fix a parsing bug, add a test for it. The shared scheme (`xcshareddata/xcschemes/mdread.xcscheme`) carries the test action. `mdreadTests/` is a synchronized folder like `mdread/`, so new test files are picked up automatically. UI behaviour (scrolling, sidebar, folder prompt) has no automated coverage — check it in the running app.
 
 ### Versioning
 

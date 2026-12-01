@@ -6,7 +6,18 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		8A78CE162FBE60E000965258 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8A78CDDC2FBE60DB00965258 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8A78CDE32FBE60DB00965258;
+			remoteInfo = mdread;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		8A78CE102FBE60E000965258 /* mdreadTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = mdreadTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8A78CDE42FBE60DB00965258 /* mdread.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = mdread.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -16,10 +27,22 @@
 			path = mdread;
 			sourceTree = "<group>";
 		};
+		8A78CE112FBE60E000965258 /* mdreadTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = mdreadTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		8A78CDE12FBE60DB00965258 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8A78CE132FBE60E000965258 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				8A78CDE62FBE60DB00965258 /* mdread */,
+				8A78CE112FBE60E000965258 /* mdreadTests */,
 				8A78CDE52FBE60DB00965258 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				8A78CDE42FBE60DB00965258 /* mdread.app */,
+				8A78CE102FBE60E000965258 /* mdreadTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = 8A78CDE42FBE60DB00965258 /* mdread.app */;
 			productType = "com.apple.product-type.application";
 		};
+		8A78CE152FBE60E000965258 /* mdreadTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8A78CE182FBE60E000965258 /* Build configuration list for PBXNativeTarget "mdreadTests" */;
+			buildPhases = (
+				8A78CE122FBE60E000965258 /* Sources */,
+				8A78CE132FBE60E000965258 /* Frameworks */,
+				8A78CE142FBE60E000965258 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8A78CE172FBE60E000965258 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				8A78CE112FBE60E000965258 /* mdreadTests */,
+			);
+			name = mdreadTests;
+			packageProductDependencies = (
+			);
+			productName = mdreadTests;
+			productReference = 8A78CE102FBE60E000965258 /* mdreadTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					8A78CDE32FBE60DB00965258 = {
 						CreatedOnToolsVersion = 26.5;
+					};
+					8A78CE152FBE60E000965258 = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = 8A78CDE32FBE60DB00965258;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				8A78CDE32FBE60DB00965258 /* mdread */,
+				8A78CE152FBE60E000965258 /* mdreadTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		8A78CDE22FBE60DB00965258 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8A78CE142FBE60E000965258 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8A78CE122FBE60E000965258 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8A78CE172FBE60E000965258 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8A78CDE32FBE60DB00965258 /* mdread */;
+			targetProxy = 8A78CE162FBE60E000965258 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		8A78CDED2FBE60DC00965258 /* Debug */ = {
@@ -253,7 +328,7 @@
 				CODE_SIGN_ENTITLEMENTS = mdread.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = GBJ45WLDDD;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -266,7 +341,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 3.0.19;
+				MARKETING_VERSION = 3.0.20;
 				PRODUCT_BUNDLE_IDENTIFIER = app.product.mdread;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -287,7 +362,7 @@
 				CODE_SIGN_ENTITLEMENTS = mdread.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = GBJ45WLDDD;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -300,7 +375,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 3.0.19;
+				MARKETING_VERSION = 3.0.20;
 				PRODUCT_BUNDLE_IDENTIFIER = app.product.mdread;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -310,6 +385,50 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8A78CE192FBE60E000965258 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = GBJ45WLDDD;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.product.mdreadTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/mdread.app/Contents/MacOS/mdread";
+			};
+			name = Debug;
+		};
+		8A78CE1A2FBE60E000965258 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = GBJ45WLDDD;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.product.mdreadTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/mdread.app/Contents/MacOS/mdread";
 			};
 			name = Release;
 		};
@@ -330,6 +449,15 @@
 			buildConfigurations = (
 				8A78CDF02FBE60DC00965258 /* Debug */,
 				8A78CDF12FBE60DC00965258 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8A78CE182FBE60E000965258 /* Build configuration list for PBXNativeTarget "mdreadTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8A78CE192FBE60E000965258 /* Debug */,
+				8A78CE1A2FBE60E000965258 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -90,6 +90,16 @@ xcodebuild -project mdread.xcodeproj -scheme mdread clean
 
 Or just open `mdread.xcodeproj` in Xcode and hit Run.
 
+## Tests
+
+```sh
+xcodebuild -project mdread.xcodeproj -scheme mdread -destination 'platform=macOS' test
+```
+
+The `mdreadTests` target covers the Markdown parser (headings, fences, lists,
+quotes, tables, images, HTML), heading anchors and the contents outline,
+text-file detection, image path resolution and find indexing.
+
 ## Sample & test documents
 
 Drag any of these (all at the repo root) onto the window to exercise the
@@ -113,6 +123,7 @@ mdread/
 ├── mdread.xcodeproj/          Xcode project
 ├── Info.plist                 Bundle keys + Markdown document type
 ├── mdread.entitlements        Adds app-scoped bookmarks (remembered folders)
+├── mdreadTests/               Unit tests (Swift Testing)
 ├── build.sh                   Clean / Debug / Release build helper
 └── mdread/                    Swift sources (auto-picked up; no pbxproj edits)
     ├── mdreadApp.swift        App scene + menu commands
