@@ -25,6 +25,45 @@ struct HeadingAnchorTests {
     }
 }
 
+struct ScrollRestoreTests {
+    private func blocks(_ src: String) -> [MarkdownBlock] { MarkdownParser.parse(src) }
+
+    @Test func editsAboveShiftTheRestoredPosition() {
+        let old = blocks("# A\n\n## B\n\nb1\n\nb2\n\n## C\n\nc1")      // 0:A 1:B 2:b1 3:b2 4:C 5:c1
+        let new = blocks("# A\n\nnew1\n\nnew2\n\n## B\n\nb1\n\nb2\n\n## C\n\nc1") // B moved from 1 → 3
+        // Reader was looking at b2 (old block 3): 2 blocks below heading B.
+        #expect(HeadingAnchor.restoredBlock(oldBlocks: old, firstVisible: 3, newBlocks: new) == 5)
+    }
+
+    @Test func restoresToTheSameBlockWhenNothingMoved() {
+        let doc = blocks("# A\n\n## B\n\nb1\n\nb2")
+        #expect(HeadingAnchor.restoredBlock(oldBlocks: doc, firstVisible: 3, newBlocks: doc) == 3)
+    }
+
+    @Test func positionIsClampedWhenTheSectionShrank() {
+        let old = blocks("# A\n\n## B\n\nb1\n\nb2\n\nb3\n\nb4")
+        let new = blocks("# A\n\n## B\n\nb1")
+        #expect(HeadingAnchor.restoredBlock(oldBlocks: old, firstVisible: 5, newBlocks: new) == 2)
+    }
+
+    @Test func fallsBackToTheSameIndexWhenTheHeadingIsGone() {
+        let old = blocks("# A\n\n## Old name\n\nx\n\ny\n\nz")
+        let new = blocks("# A\n\n## Renamed\n\nx\n\ny\n\nz")
+        // "old-name" no longer exists in the new document.
+        #expect(HeadingAnchor.restoredBlock(oldBlocks: old, firstVisible: 3, newBlocks: new) == 3)
+    }
+
+    @Test func documentsWithoutHeadingsUseTheBlockIndex() {
+        let old = blocks("a\n\nb\n\nc\n\nd")
+        let new = blocks("a\n\nb\n\nc")
+        #expect(HeadingAnchor.restoredBlock(oldBlocks: old, firstVisible: 3, newBlocks: new) == 2)
+    }
+
+    @Test func emptyNewDocumentRestoresToZero() {
+        #expect(HeadingAnchor.restoredBlock(oldBlocks: blocks("# A\n\nx"), firstVisible: 1, newBlocks: []) == 0)
+    }
+}
+
 struct TOCEntryTests {
     @Test func includesHeadingsDownToLevelFourOnly() {
         let blocks = MarkdownParser.parse("# A\n## B\n### C\n#### D\n##### E\n###### F")

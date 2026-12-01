@@ -9,6 +9,9 @@ struct MarkdownView: View {
     /// Show the "↑ Top" links on headings. Off while the sidebar contents are
     /// visible, since the sidebar already gives a way to navigate.
     var showsTopLinks = true
+    /// After a reload: the block to scroll to. The reader stays hidden until
+    /// it has, so the page doesn't flash at the top first.
+    var restoreBlock: Int?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(FindState.self) private var find
     @Environment(ReaderState.self) private var reader
@@ -50,7 +53,16 @@ struct MarkdownView: View {
             }
             .background(ReaderTheme.background(for: colorScheme))
             .environment(\.openURL, OpenURLAction { url in handleLink(url, proxy: proxy) })
+            .opacity(restoreBlock == nil ? 1 : 0)
             .task {
+                if let block = restoreBlock {
+                    // Let the page lay out, jump, then reveal it.
+                    try? await Task.sleep(for: .milliseconds(60))
+                    proxy.scrollTo(block, anchor: .top)
+                    try? await Task.sleep(for: .milliseconds(40))
+                    reader.scrollRestored()
+                    return
+                }
                 // Arrived via `other.md#section`: jump once the page has laid out.
                 guard let anchor = reader.pendingAnchor else { return }
                 reader.pendingAnchor = nil

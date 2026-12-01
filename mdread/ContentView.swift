@@ -33,7 +33,8 @@ struct ContentView: View {
                             toc: reader.showsTableOfContents && !reader.showsTOCSidebar ? document.toc : [],
                             textScale: reader.textScale,
                             baseURL: document.url,
-                            showsTopLinks: !reader.showsTOCSidebar
+                            showsTopLinks: !reader.showsTOCSidebar,
+                            restoreBlock: reader.pendingScrollBlock
                         )
                         .onAppear { reader.markViewed() }
                     }

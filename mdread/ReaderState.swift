@@ -27,6 +27,11 @@ final class ReaderState {
     /// Heading anchor to scroll to once a document opened from a link has
     /// rendered (`other.md#section`).
     var pendingAnchor: String?
+    /// Block to scroll to once a reloaded document has laid out. The view
+    /// stays hidden until it has, so there is no flash of the top.
+    private(set) var pendingScrollBlock: Int?
+    /// Index of the first block on screen, remembered for Reload.
+    @ObservationIgnored private var firstVisibleBlock: Int?
     /// Block index of the heading for the section currently on screen, kept
     /// up to date as the reader scrolls. Drives the sidebar highlight.
     private(set) var currentHeadingBlock: Int?
@@ -64,21 +69,41 @@ final class ReaderState {
         headingJump = HeadingJump(blockIndex: entry.blockIndex)
     }
 
+    /// Where the reader was before a reload, so the new copy can open there.
+    private struct ScrollRestore {
+        let oldBlocks: [MarkdownBlock]
+        let firstVisible: Int
+    }
+
     func load(url: URL) {
+        load(url: url, restoring: nil)
+    }
+
+    private func load(url: URL, restoring: ScrollRestore?) {
         loadGeneration += 1
         let generation = loadGeneration
-        Task { await performLoad(url: url, generation: generation) }
+        Task { await performLoad(url: url, generation: generation, restoring: restoring) }
     }
 
     /// Applies the result of an off-main load, discarding it if a newer load
     /// has been started in the meantime.
-    private func performLoad(url: URL, generation: Int) async {
+    private func performLoad(url: URL, generation: Int, restoring: ScrollRestore?) async {
         let outcome = await readAndParse(url: url)
         guard generation == loadGeneration else { return }
         switch outcome {
         case .loaded(let document):
             self.viewDuration = nil
             self.currentHeadingBlock = nil
+            // A reload reopens where the reader was; anything else starts at the top.
+            self.pendingScrollBlock = restoring.flatMap { restore in
+                restore.firstVisible > 0
+                    ? HeadingAnchor.restoredBlock(
+                        oldBlocks: restore.oldBlocks,
+                        firstVisible: restore.firstVisible,
+                        newBlocks: document.blocks)
+                    : nil
+            }
+            if restoring == nil { self.firstVisibleBlock = nil }
             self.imageFolderNeedingAccess = Self.folderNeedingAccess(for: document)
             self.document = document
             self.errorMessage = nil
@@ -166,10 +191,16 @@ final class ReaderState {
     /// Called as the visible blocks change: the current section is the last
     /// heading at or above the first block in view.
     func visibleBlocksChanged(firstVisible: Int?) {
+        firstVisibleBlock = firstVisible
         let current: Int? = firstVisible.flatMap { first in
             document?.toc.last(where: { $0.blockIndex <= first })?.blockIndex
         }
         if current != currentHeadingBlock { currentHeadingBlock = current }
+    }
+
+    /// The view calls this once it has scrolled a reloaded document into place.
+    func scrollRestored() {
+        pendingScrollBlock = nil
     }
 
     func dismissImageAccessBanner() {
@@ -198,7 +229,10 @@ final class ReaderState {
         guard let url = document?.url else { return }
         // Pick up images edited on disk, and re-fetch remote ones.
         ImageCache.images.removeAllObjects()
-        load(url: url)
+        let restore = document.flatMap { document in
+            firstVisibleBlock.map { ScrollRestore(oldBlocks: document.blocks, firstVisible: $0) }
+        }
+        load(url: url, restoring: restore)
     }
 
     func registerAsDefaultMarkdownHandlerIfNeeded() {
