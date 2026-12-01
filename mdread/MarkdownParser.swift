@@ -451,6 +451,9 @@ nonisolated struct MarkdownParser {
                 sawFirstItem = true
                 ordered = marker.ordered
                 start = marker.number
+            } else if marker.ordered != ordered {
+                // Switching between bullets and numbers starts a new list.
+                break
             }
             items.append(ListItem(text: marker.text, task: marker.task, children: []))
             itemContentIndent = marker.contentIndent
