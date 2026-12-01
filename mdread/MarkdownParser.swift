@@ -338,6 +338,9 @@ nonisolated struct MarkdownParser {
 
     private struct ListMarker {
         let markerIndent: Int
+        /// Column where the item's text begins — content indented at least
+        /// this far after a blank line still belongs to the item.
+        let contentIndent: Int
         let ordered: Bool
         let number: Int
         let text: String
@@ -357,32 +360,58 @@ nonisolated struct MarkdownParser {
         var ordered = false
         var start = 1
         var sawFirstItem = false
+        /// Content column of the most recent item.
+        var itemContentIndent = indent + 2
+        /// Whether a blank line separates the current line from the previous.
+        var afterBlank = false
 
         while idx < lines.count {
             let line = lines[idx]
             let trimmed = line.trimmingCharacters(in: .whitespaces)
 
             if trimmed.isEmpty {
-                // Tolerate a single blank line when the list resumes afterwards.
-                if let next = nextNonBlankIndex(after: idx),
-                   let nextMarker = listMarker(in: lines[next]),
-                   nextMarker.markerIndent >= indent {
-                    idx += 1
-                    continue
+                // Blank lines stay inside the list when it resumes afterwards —
+                // with another item, or with content indented under the item.
+                if let next = nextNonBlankIndex(after: idx) {
+                    if let nextMarker = listMarker(in: lines[next]) {
+                        if nextMarker.markerIndent >= indent {
+                            idx += 1
+                            afterBlank = true
+                            continue
+                        }
+                    } else if !items.isEmpty, leadingIndent(of: lines[next]) >= itemContentIndent {
+                        idx += 1
+                        afterBlank = true
+                        continue
+                    }
                 }
                 break
             }
 
             guard let marker = listMarker(in: line) else {
-                // A non-marker line indented under the list continues the item.
-                if leadingIndent(of: line) > indent, var last = items.popLast() {
-                    last.text += last.text.isEmpty ? trimmed : " " + trimmed
-                    items.append(last)
+                // A non-marker line indented under the list belongs to the item.
+                guard leadingIndent(of: line) > indent, var last = items.popLast() else { break }
+                if openingFence(line) != nil, let code = consumeFencedCodeBlock() {
+                    last.children.append(code)
+                } else if afterBlank || !last.children.isEmpty {
+                    // A new paragraph inside the item, or more of the one
+                    // already following its code block / nested list.
+                    if !afterBlank, case .paragraph(let text)? = last.children.last {
+                        last.children[last.children.count - 1] = .paragraph(text: text + " " + trimmed)
+                    } else {
+                        last.children.append(.paragraph(text: trimmed))
+                    }
                     idx += 1
-                    continue
+                } else {
+                    // A wrapped continuation of the item's first line.
+                    last.text += last.text.isEmpty ? trimmed : " " + trimmed
+                    idx += 1
                 }
-                break
+                items.append(last)
+                afterBlank = false
+                continue
             }
+            afterBlank = false
 
             if marker.markerIndent < indent {
                 break
@@ -404,6 +433,7 @@ nonisolated struct MarkdownParser {
                 start = marker.number
             }
             items.append(ListItem(text: marker.text, task: marker.task, children: []))
+            itemContentIndent = marker.contentIndent
             idx += 1
         }
 
@@ -456,9 +486,13 @@ nonisolated struct MarkdownParser {
             }
         }
 
+        // An empty item's content would start one space past the marker.
+        let contentIndent = contentStart < line.endIndex
+            ? indent + line.distance(from: index, to: contentStart)
+            : indent + line.distance(from: index, to: afterMarker) + 1
         var text = String(line[contentStart...]).trimmingCharacters(in: .whitespaces)
         let task = parseTaskPrefix(&text)
-        return ListMarker(markerIndent: indent, ordered: ordered,
+        return ListMarker(markerIndent: indent, contentIndent: contentIndent, ordered: ordered,
                           number: number, text: text, task: task)
     }
 
