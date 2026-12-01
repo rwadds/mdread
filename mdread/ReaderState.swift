@@ -130,6 +130,8 @@ final class ReaderState {
 
     func reload() {
         guard let url = document?.url else { return }
+        // Pick up images edited on disk alongside the document.
+        LocalImageCache.images.removeAllObjects()
         load(url: url)
     }
 

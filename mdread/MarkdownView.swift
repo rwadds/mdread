@@ -557,15 +557,8 @@ private struct ImageBlockView: View {
         }
     }
 
-    @ViewBuilder
     private func localImage(_ url: URL) -> some View {
-        if let nsImage = NSImage(contentsOf: url) {
-            Image(nsImage: nsImage)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: nsImage.size.width)
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        } else {
+        LocalImageView(url: url) {
             placeholder(alt.isEmpty ? "Couldn't load image" : alt)
         }
     }
@@ -606,6 +599,58 @@ private struct ImageBlockView: View {
             return URL(fileURLWithPath: trimmed, relativeTo: baseURL.deletingLastPathComponent())
         }
         return nil
+    }
+}
+
+/// Decoded local images, keyed by file URL, so re-renders (find keystrokes,
+/// zoom, scrolling back into view) don't re-read and re-decode from disk.
+enum LocalImageCache {
+    static let images = NSCache<NSURL, NSImage>()
+}
+
+/// Shows a local image, decoding it off the main actor on first use and
+/// serving it from `LocalImageCache` thereafter.
+private struct LocalImageView<Placeholder: View>: View {
+    let url: URL
+    @ViewBuilder let placeholder: () -> Placeholder
+    @State private var image: NSImage?
+    @State private var failed = false
+
+    init(url: URL, @ViewBuilder placeholder: @escaping () -> Placeholder) {
+        self.url = url
+        self.placeholder = placeholder
+        _image = State(initialValue: LocalImageCache.images.object(forKey: url as NSURL))
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxWidth: image.size.width)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            } else if failed {
+                placeholder()
+            } else {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity, minHeight: 72)
+            }
+        }
+        .task(id: url) {
+            guard image == nil else { return }
+            let url = self.url
+            let loaded = await Task.detached(priority: .userInitiated) {
+                NSImage(contentsOf: url)
+            }.value
+            if let loaded {
+                LocalImageCache.images.setObject(loaded, forKey: url as NSURL)
+                image = loaded
+            } else {
+                failed = true
+            }
+        }
     }
 }
 
