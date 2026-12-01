@@ -34,6 +34,7 @@ struct MarkdownView: View {
                             .id(offset)
                     }
                 }
+                .scrollTargetLayout()
                 .environment(\.scrollToTop, showsTopLinks ? {
                     withAnimation(.easeInOut(duration: 0.3)) {
                         proxy.scrollTo(Self.topAnchor, anchor: .top)
@@ -43,6 +44,9 @@ struct MarkdownView: View {
                 .padding(.horizontal, ReaderMetrics.horizontalPadding)
                 .padding(.vertical, ReaderMetrics.verticalPadding)
                 .frame(maxWidth: .infinity, alignment: .center)
+            }
+            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.01) { visible in
+                reader.visibleBlocksChanged(firstVisible: visible.min())
             }
             .background(ReaderTheme.background(for: colorScheme))
             .environment(\.openURL, OpenURLAction { url in handleLink(url, proxy: proxy) })

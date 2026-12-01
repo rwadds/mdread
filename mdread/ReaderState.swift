@@ -27,6 +27,9 @@ final class ReaderState {
     /// Heading anchor to scroll to once a document opened from a link has
     /// rendered (`other.md#section`).
     var pendingAnchor: String?
+    /// Block index of the heading for the section currently on screen, kept
+    /// up to date as the reader scrolls. Drives the sidebar highlight.
+    private(set) var currentHeadingBlock: Int?
     /// Latest request to scroll the reader to a heading. A fresh value (new
     /// `id`) is issued per click, so re-selecting the same entry still jumps.
     var headingJump: HeadingJump?
@@ -75,6 +78,7 @@ final class ReaderState {
         switch outcome {
         case .loaded(let document):
             self.viewDuration = nil
+            self.currentHeadingBlock = nil
             self.imageFolderNeedingAccess = Self.folderNeedingAccess(for: document)
             self.document = document
             self.errorMessage = nil
@@ -157,6 +161,15 @@ final class ReaderState {
         }
         pendingAnchor = anchor
         load(url: target)
+    }
+
+    /// Called as the visible blocks change: the current section is the last
+    /// heading at or above the first block in view.
+    func visibleBlocksChanged(firstVisible: Int?) {
+        let current: Int? = firstVisible.flatMap { first in
+            document?.toc.last(where: { $0.blockIndex <= first })?.blockIndex
+        }
+        if current != currentHeadingBlock { currentHeadingBlock = current }
     }
 
     func dismissImageAccessBanner() {

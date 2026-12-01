@@ -12,7 +12,11 @@ struct ContentView: View {
         Group {
             if let document = reader.document {
                 NavigationSplitView(columnVisibility: sidebarVisibility) {
-                    TOCSidebar(entries: document.toc, spacing: reader.navigationSpacing) { reader.jump(to: $0) }
+                    TOCSidebar(
+                        entries: document.toc,
+                        spacing: reader.navigationSpacing,
+                        currentBlock: reader.currentHeadingBlock
+                    ) { reader.jump(to: $0) }
                         .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
                 } detail: {
                     VStack(spacing: 0) {
