@@ -87,10 +87,16 @@ nonisolated struct MarkdownParser {
         let firstAfter = trimmed[afterHashes]
         guard firstAfter == " " || firstAfter == "\t" else { return nil }
         var content = String(trimmed[trimmed.index(after: afterHashes)...])
-        // Strip trailing closing #'s (e.g. "## foo ##")
+        // Strip an optional closing sequence (e.g. "## foo ##"). Per CommonMark
+        // it must be preceded by whitespace, so "## Why C#" keeps its "#".
         content = content.trimmingCharacters(in: .whitespaces)
-        while content.hasSuffix("#") {
-            content.removeLast()
+        if let lastNonHash = content.lastIndex(where: { $0 != "#" }) {
+            let ch = content[lastNonHash]
+            if ch == " " || ch == "\t" {
+                content = String(content[...lastNonHash])
+            }
+        } else {
+            content = ""
         }
         content = content.trimmingCharacters(in: .whitespaces)
         return .heading(level: level, text: content)
