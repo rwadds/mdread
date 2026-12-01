@@ -21,7 +21,7 @@ struct MarkdownView: View {
                         .frame(height: 0)
                         .id(Self.topAnchor)
                     if toc.count >= 2 {
-                        TableOfContentsView(entries: toc, textScale: textScale) { entry in
+                        TableOfContentsView(entries: toc, textScale: textScale, spacing: reader.navigationSpacing) { entry in
                             withAnimation(.easeInOut(duration: 0.25)) {
                                 proxy.scrollTo(entry.blockIndex, anchor: .top)
                             }
@@ -130,14 +130,17 @@ private struct BlockView: View {
 private struct TableOfContentsView: View {
     let entries: [TOCEntry]
     let textScale: Double
+    var spacing: NavigationSpacing = .looser
     let onSelect: (TOCEntry) -> Void
+
+    private var isTight: Bool { spacing == .tighter }
 
     /// Shallowest heading level present, so a document that starts at `##`
     /// isn't indented one step for nothing.
     private var baseLevel: Int { entries.map(\.level).min() ?? 1 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6 * textScale) {
+        VStack(alignment: .leading, spacing: (isTight ? 2 : 6) * textScale) {
             Text("Contents")
                 .font(.system(size: 12 * textScale, weight: .semibold))
                 .tracking(1.2)
@@ -145,13 +148,13 @@ private struct TableOfContentsView: View {
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 4 * textScale)
             ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
-                TOCRow(entry: entry, depth: entry.level - baseLevel, textScale: textScale) {
+                TOCRow(entry: entry, depth: entry.level - baseLevel, textScale: textScale, isTight: isTight) {
                     onSelect(entry)
                 }
             }
         }
-        .padding(.vertical, 18)
-        .padding(.horizontal, 22)
+        .padding(.vertical, isTight ? 12 : 18)
+        .padding(.horizontal, isTight ? 18 : 22)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.primary.opacity(0.035))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -166,6 +169,7 @@ private struct TOCRow: View {
     let entry: TOCEntry
     let depth: Int
     let textScale: Double
+    var isTight = false
     let action: () -> Void
     @State private var isHovering = false
 
@@ -231,10 +235,10 @@ private struct HeadingView: View {
         .padding(.bottom, bottomPadding)
     }
 
-    /// `#`, `##` and `###` get a link back to the top — except the very first
+    /// `#` through `####` get a link back to the top — except the very first
     /// block of the document, which is already at the top.
     private var showsTopLink: Bool {
-        level <= 3 && path != [0]
+        level <= 4 && path != [0]
     }
 
     private var size: CGFloat {

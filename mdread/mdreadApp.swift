@@ -64,6 +64,11 @@ struct mdreadApp: App {
                 Toggle("Show Table of Contents in Sidebar", isOn: $reader.showsTOCSidebar)
                     .keyboardShortcut("s", modifiers: [.command, .control])
 
+                Picker("Navigation Spacing", selection: $reader.navigationSpacing) {
+                    Text("Looser").tag(NavigationSpacing.looser)
+                    Text("Tighter").tag(NavigationSpacing.tighter)
+                }
+
                 Divider()
 
                 Button("Increase Text Size") {

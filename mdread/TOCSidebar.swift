@@ -4,7 +4,12 @@ import SwiftUI
 /// scrolls the reader to that heading.
 struct TOCSidebar: View {
     let entries: [TOCEntry]
+    var spacing: NavigationSpacing = .looser
     let onSelect: (TOCEntry) -> Void
+    @Environment(\.defaultMinListRowHeight) private var defaultRowHeight
+    @Environment(\.sidebarRowSize) private var sidebarRowSize
+
+    private var isTight: Bool { spacing == .tighter }
 
     /// Shallowest heading level present, so a document that starts at `##`
     /// isn't indented one step for nothing.
@@ -16,19 +21,22 @@ struct TOCSidebar: View {
                 ContentUnavailableView(
                     "No Headings",
                     systemImage: "list.bullet.indent",
-                    description: Text("This document has no # – ### headings.")
+                    description: Text("This document has no # – #### headings.")
                 )
             } else {
                 List {
                     Section("Contents") {
                         ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
-                            SidebarRow(entry: entry, depth: entry.level - baseLevel) {
+                            SidebarRow(entry: entry, depth: entry.level - baseLevel, isTight: isTight) {
                                 onSelect(entry)
                             }
+                            .listRowInsets(isTight ? EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8) : nil)
                         }
                     }
                 }
                 .listStyle(.sidebar)
+                .environment(\.defaultMinListRowHeight, isTight ? 16 : defaultRowHeight)
+                .environment(\.sidebarRowSize, isTight ? .small : sidebarRowSize)
             }
         }
     }
@@ -37,6 +45,7 @@ struct TOCSidebar: View {
 private struct SidebarRow: View {
     let entry: TOCEntry
     let depth: Int
+    var isTight = false
     let action: () -> Void
     @State private var isHovering = false
 

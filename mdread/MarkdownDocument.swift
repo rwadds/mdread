@@ -5,7 +5,7 @@ nonisolated struct MarkdownDocument: Equatable, Identifiable {
     let url: URL
     let source: String
     let blocks: [MarkdownBlock]
-    /// Auto-generated table of contents from the top-level `#`–`###` headings.
+    /// Auto-generated table of contents from the top-level `#`–`####` headings.
     let toc: [TOCEntry]
     /// How long reading the file and parsing it into blocks took.
     let parseDuration: TimeInterval
@@ -27,7 +27,7 @@ nonisolated struct TOCEntry: Equatable, Hashable {
     let blockIndex: Int
 
     /// Highest heading level included in the contents.
-    static let maxLevel = 3
+    static let maxLevel = 4
 
     static func entries(for blocks: [MarkdownBlock]) -> [TOCEntry] {
         blocks.enumerated().compactMap { index, block in

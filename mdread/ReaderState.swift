@@ -17,6 +17,10 @@ final class ReaderState {
     var showsTOCSidebar: Bool {
         didSet { UserDefaults.standard.set(showsTOCSidebar, forKey: Self.showsTOCSidebarKey) }
     }
+    /// Row spacing for the table of contents (sidebar and inline panel).
+    var navigationSpacing: NavigationSpacing {
+        didSet { UserDefaults.standard.set(navigationSpacing.rawValue, forKey: Self.navigationSpacingKey) }
+    }
     /// Latest request to scroll the reader to a heading. A fresh value (new
     /// `id`) is issued per click, so re-selecting the same entry still jumps.
     var headingJump: HeadingJump?
@@ -31,6 +35,7 @@ final class ReaderState {
     private static let textScaleKey = "textScale"
     private static let showsTOCKey = "showsTableOfContents"
     private static let showsTOCSidebarKey = "showsTOCSidebar"
+    private static let navigationSpacingKey = "navigationSpacing"
     private static let didRegisterDefaultKey = "didRegisterMarkdownDefault"
     private static let markdownUTI = "net.daringfireball.markdown"
 
@@ -42,6 +47,8 @@ final class ReaderState {
         }
         self.showsTableOfContents = UserDefaults.standard.object(forKey: Self.showsTOCKey) as? Bool ?? true
         self.showsTOCSidebar = UserDefaults.standard.bool(forKey: Self.showsTOCSidebarKey)
+        self.navigationSpacing = UserDefaults.standard.string(forKey: Self.navigationSpacingKey)
+            .flatMap(NavigationSpacing.init(rawValue:)) ?? .looser
     }
 
     func jump(to entry: TOCEntry) {
@@ -179,6 +186,11 @@ final class ReaderState {
         ]
         return candidates.compactMap { $0 }
     }()
+}
+
+enum NavigationSpacing: String, CaseIterable {
+    case looser
+    case tighter
 }
 
 struct HeadingJump: Equatable {

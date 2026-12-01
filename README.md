@@ -9,7 +9,7 @@ HTML soup, just text laid out the way a book would lay it out.
 - **Open** a Markdown file with **`⌘O`** or by **dragging it onto the window**.
 - **Beautiful typography** — New York serif body, hierarchical headings, a
   reading column that doesn't stretch past about 70 characters per line.
-- **Automatic table of contents** — every `#`, `##` and `###` heading is
+- **Automatic table of contents** — every `#` through `####` heading is
   collected into a **Contents** panel at the top of the document; click an
   entry to jump to that section. Toggle it with **View ▸ Show Table of
   Contents** (`⇧⌘T`); the choice is remembered.

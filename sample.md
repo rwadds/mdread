@@ -22,6 +22,10 @@ That's why Apple drew **New York** specifically for long-form reading on its pla
 3. Resize the text with `⌘+`, `⌘-`, `⌘0`
 4. Reload after editing externally with `⌘R`
 
+#### A fourth-level aside
+
+Four hashes make a sub-sub-section — still listed in the contents, tucked one step further in.
+
 ## A blockquote, because we have to
 
 > The best reader is the one who reads slowly. He weighs each word, he stops, he reflects, he questions, he resumes his reading.
@@ -67,6 +71,8 @@ A few newer arrivals, each earning its place on the page.
 | Tables         | rows & keys |     this one |
 | Nested lists   | indentation | the next one |
 | Task lists     | `[x]`       |   just below |
+
+#### Column alignment
 
 Columns can lean left, sit centred, or align to the right.
 
