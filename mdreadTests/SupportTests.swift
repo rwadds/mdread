@@ -219,6 +219,67 @@ struct InlineMarkdownTests {
     }
 }
 
+struct EntityTests {
+    private func isStyled(_ source: String) -> Bool {
+        InlineMarkdown.attributed(source).runs.contains {
+            guard let intent = $0.inlinePresentationIntent else { return false }
+            return !intent.isEmpty && !intent.contains(.code)
+        }
+    }
+
+    @Test func numericEntitiesForMarkdownCharactersStayLiteral() {
+        // "&#42;not bold&#42;" used to become *not bold* → bold "not bold".
+        #expect(InlineMarkdown.plainText("&#42;not bold&#42;") == "*not bold*")
+        #expect(!isStyled("&#42;not bold&#42;"))
+        #expect(InlineMarkdown.plainText("&#95;a&#95;") == "_a_")
+        #expect(!isStyled("&#95;a&#95;"))
+    }
+
+    @Test func entitiesAreDecodedExactlyOnce() {
+        #expect(InlineMarkdown.plainText("&amp;lt; once") == "&lt; once")
+        #expect(InlineMarkdown.plainText("&lt;b&gt; literal") == "<b> literal")
+    }
+
+    @Test func fullNamedEntitySetIsSupported() {
+        #expect(InlineMarkdown.plainText("&copy; &hearts; &rarr; &frac12;") == "© ♥ → ½")
+    }
+
+    @Test func entitiesInsideCodeSpansAreLeftAlone() {
+        #expect(InlineMarkdown.plainText("`&#42;`") == "&#42;")
+    }
+
+    @Test func unknownEntitiesAndBareAmpersandsSurvive() {
+        #expect(InlineMarkdown.plainText("AT&T &unknownthing;") == "AT&T &unknownthing;")
+    }
+
+    @Test func htmlBlockEntitiesAreDecodedOnlyAtRenderTime() {
+        // Used to be decoded by the parser AND the renderer: "&lt;b&gt;" became
+        // "<b>", which the renderer then stripped as a tag.
+        let blocks = MarkdownParser.parse("<p>Use &lt;b&gt; for bold</p>")
+        #expect(blocks == [.paragraph(text: "Use &lt;b&gt; for bold")])
+        #expect(InlineMarkdown.plainText("Use &lt;b&gt; for bold") == "Use <b> for bold")
+    }
+
+    @Test func htmlBlockMarkdownCharacterEntitiesStayLiteral() {
+        guard case .paragraph(let text)? = MarkdownParser.parse("<p>&#42;x&#42;</p>").first else {
+            Issue.record("expected a paragraph"); return
+        }
+        #expect(InlineMarkdown.plainText(text) == "*x*")
+        #expect(!isStyled(text))
+    }
+
+    @Test func headingTitlesAndAnchorsSeeDecodedText() {
+        let blocks = MarkdownParser.parse("## AT&amp;T")
+        #expect(TOCEntry.entries(for: blocks).map(\.title) == ["AT&T"])
+        #expect(HeadingAnchor.index(for: blocks)["att"] == 0)
+    }
+
+    @Test func plainTextCanSkipEntityDecoding() {
+        #expect(HTMLText.plainText(from: "a &amp; <b>x</b>", decodeEntities: false) == "a &amp; x")
+        #expect(HTMLText.plainText(from: "a &amp; <b>x</b>") == "a & x")
+    }
+}
+
 struct FindTests {
     @Test func matchingIsCaseAndDiacriticInsensitive() {
         #expect(TextMatcher.count(of: "resume", in: "Résumé, RESUME, resume") == 3)

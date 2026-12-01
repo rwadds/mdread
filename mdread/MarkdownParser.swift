@@ -282,7 +282,10 @@ nonisolated struct MarkdownParser {
         // real image block (README headers and badges are often HTML).
         return Self.splitImageBlocks(htmlLines.joined(separator: "\n")).compactMap { block in
             guard case .paragraph(let raw) = block else { return block }
-            let text = HTMLText.plainText(from: raw).trimmingCharacters(in: .whitespacesAndNewlines)
+            // Entities stay encoded: the text is rendered as Markdown later,
+            // which decodes them (decoding here too would do it twice).
+            let text = HTMLText.plainText(from: raw, decodeEntities: false)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? nil : .paragraph(text: text)
         }
     }

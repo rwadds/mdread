@@ -4,15 +4,22 @@ import Foundation
 /// common HTML entities, and turns `<br>` into a line break. Used to render
 /// HTML passthrough as quiet, readable text rather than angle-bracket soup.
 nonisolated enum HTMLText {
-    /// Strips tags and decodes entities from a fragment of raw HTML.
-    static func plainText(from html: String) -> String {
+    /// Strips tags from a fragment of raw HTML and, by default, decodes its
+    /// entities.
+    ///
+    /// Pass `decodeEntities: false` for text that is about to be parsed as
+    /// Markdown: the Markdown parser decodes entities itself (the full HTML5
+    /// set), keeping them literal — so `&#42;` shows a `*` instead of starting
+    /// emphasis, and `&amp;lt;` shows `&lt;`. Decoding here as well would
+    /// decode twice and let decoded characters act as syntax.
+    static func plainText(from html: String, decodeEntities: Bool = true) -> String {
         var text = html
         if text.contains("<") {
             text = replace(lineBreakRegex, in: text, with: "\n")
             text = replace(commentRegex, in: text, with: "")
             text = replace(tagRegex, in: text, with: "")
         }
-        return decodeEntities(text)
+        return decodeEntities ? Self.decodeEntities(text) : text
     }
 
     /// Applies `transform` to the spans of `source` that lie outside inline
