@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MarkdownView: View {
     let blocks: [MarkdownBlock]
+    var toc: [TOCEntry] = []
     let textScale: Double
     var baseURL: URL?
     @Environment(\.colorScheme) private var colorScheme
@@ -12,6 +13,14 @@ struct MarkdownView: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    if toc.count >= 2 {
+                        TableOfContentsView(entries: toc, textScale: textScale) { entry in
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                proxy.scrollTo(entry.blockIndex, anchor: .top)
+                            }
+                        }
+                        .padding(.bottom, 40)
+                    }
                     ForEach(Array(blocks.enumerated()), id: \.offset) { offset, block in
                         BlockView(block: block, textScale: textScale, baseURL: baseURL, path: [offset])
                             .padding(.top, topSpacing(for: block, isFirst: offset == 0))
@@ -87,6 +96,71 @@ private struct BlockView: View {
         case .divider:
             DividerLine()
         }
+    }
+}
+
+/// The auto-generated contents panel shown above the document. Each entry
+/// scrolls the reader to its heading.
+private struct TableOfContentsView: View {
+    let entries: [TOCEntry]
+    let textScale: Double
+    let onSelect: (TOCEntry) -> Void
+
+    /// Shallowest heading level present, so a document that starts at `##`
+    /// isn't indented one step for nothing.
+    private var baseLevel: Int { entries.map(\.level).min() ?? 1 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6 * textScale) {
+            Text("Contents")
+                .font(.system(size: 12 * textScale, weight: .semibold))
+                .tracking(1.2)
+                .textCase(.uppercase)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 4 * textScale)
+            ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                TOCRow(entry: entry, depth: entry.level - baseLevel, textScale: textScale) {
+                    onSelect(entry)
+                }
+            }
+        }
+        .padding(.vertical, 18)
+        .padding(.horizontal, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.035))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+        )
+    }
+}
+
+private struct TOCRow: View {
+    let entry: TOCEntry
+    let depth: Int
+    let textScale: Double
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(entry.title)
+                .font(.system(size: size, weight: depth == 0 ? .semibold : .regular, design: .serif))
+                .foregroundStyle(isHovering ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(depth == 0 ? .primary : .secondary))
+                .underline(isHovering)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, CGFloat(depth) * 20 * textScale)
+        .onHover { isHovering = $0 }
+        .help("Jump to “\(entry.title)”")
+    }
+
+    private var size: CGFloat {
+        (depth == 0 ? 16 : 15) * textScale
     }
 }
 

@@ -57,6 +57,11 @@ struct mdreadApp: App {
             }
 
             CommandGroup(after: .toolbar) {
+                Toggle("Show Table of Contents", isOn: $reader.showsTableOfContents)
+                    .keyboardShortcut("t", modifiers: [.command, .shift])
+
+                Divider()
+
                 Button("Increase Text Size") {
                     reader.zoom(by: 1)
                 }

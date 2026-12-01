@@ -9,6 +9,10 @@ final class ReaderState {
     var document: MarkdownDocument?
     var errorMessage: String?
     var textScale: Double
+    /// Whether the auto-generated contents panel is shown above the document.
+    var showsTableOfContents: Bool {
+        didSet { UserDefaults.standard.set(showsTableOfContents, forKey: Self.showsTOCKey) }
+    }
     /// Time from parse completion to the rendered document appearing on screen.
     /// Nil until the view reports it for the current document.
     var viewDuration: TimeInterval?
@@ -18,6 +22,7 @@ final class ReaderState {
     static let minScale: Double = 0.7
     static let maxScale: Double = 2.0
     private static let textScaleKey = "textScale"
+    private static let showsTOCKey = "showsTableOfContents"
     private static let didRegisterDefaultKey = "didRegisterMarkdownDefault"
     private static let markdownUTI = "net.daringfireball.markdown"
 
@@ -27,6 +32,7 @@ final class ReaderState {
         } else {
             self.textScale = 1.0
         }
+        self.showsTableOfContents = UserDefaults.standard.object(forKey: Self.showsTOCKey) as? Bool ?? true
     }
 
     func load(url: URL) {
@@ -68,12 +74,14 @@ final class ReaderState {
             let startedAt = Date()
             let source = try readString(at: url)
             let blocks = MarkdownParser.parse(source)
+            let toc = TOCEntry.entries(for: blocks)
             let parsedAt = Date()
             let parseDuration = parsedAt.timeIntervalSince(startedAt)
             return .loaded(MarkdownDocument(
                 url: url,
                 source: source,
                 blocks: blocks,
+                toc: toc,
                 parseDuration: parseDuration,
                 parsedAt: parsedAt
             ))

@@ -9,6 +9,10 @@ HTML soup, just text laid out the way a book would lay it out.
 - **Open** a Markdown file with **`⌘O`** or by **dragging it onto the window**.
 - **Beautiful typography** — New York serif body, hierarchical headings, a
   reading column that doesn't stretch past about 70 characters per line.
+- **Automatic table of contents** — every `#`, `##` and `###` heading is
+  collected into a **Contents** panel at the top of the document; click an
+  entry to jump to that section. Toggle it with **View ▸ Show Table of
+  Contents** (`⇧⌘T`); the choice is remembered.
 - **Adjustable text size** — `⌘+` / `⌘−` to step the font up or down, `⌘0` to
   reset. Also available as `−` / `%` / `+` controls in the window toolbar.
 - **Find in page** — `⌘F` opens a floating search field; `⌘G` / `⇧⌘G` (or
@@ -84,12 +88,12 @@ mdread/
     ├── mdreadApp.swift        App scene + menu commands
     ├── ContentView.swift      Document view + drag-and-drop + toolbar
     ├── ReaderState.swift      Observable app state + file loading
-    ├── MarkdownDocument.swift Loaded document model
+    ├── MarkdownDocument.swift Loaded document model + TOC entries
     ├── MarkdownBlock.swift    Block-level AST
     ├── MarkdownParser.swift   Block-level parser
     ├── InlineMarkdown.swift   Inline parser (AttributedString) + styling
     ├── HTMLText.swift         Raw-HTML passthrough (tags stripped to text)
-    ├── MarkdownView.swift     SwiftUI renderer + typography + code copy
+    ├── MarkdownView.swift     SwiftUI renderer + typography + code copy + TOC
     ├── FindState.swift        Find model — match indexing + highlighting
     ├── FindBar.swift          Floating ⌘F search field
     ├── StatusBarView.swift    Open-timing status bar

@@ -13,7 +13,7 @@ struct ContentView: View {
             if let document = reader.document {
                 VStack(spacing: 0) {
                     StatusBarView(document: document, viewDuration: reader.viewDuration)
-                    MarkdownView(blocks: document.blocks, textScale: reader.textScale, baseURL: document.url)
+                    MarkdownView(blocks: document.blocks, toc: reader.showsTableOfContents ? document.toc : [], textScale: reader.textScale, baseURL: document.url)
                         .onAppear { reader.markViewed() }
                 }
                 .id(document.id)
