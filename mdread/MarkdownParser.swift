@@ -185,16 +185,32 @@ nonisolated struct MarkdownParser {
                 idx += 1
             } else if currentTrimmed.isEmpty {
                 break
-            } else {
-                // Lazy continuation: a non-empty, non-quote line inside a blockquote
+            } else if let last = quoted.last,
+                      !last.trimmingCharacters(in: .whitespaces).isEmpty,
+                      !startsNonParagraphBlock(current) {
+                // Lazy continuation: wrapped paragraph text without a ">".
                 quoted.append(currentTrimmed)
                 idx += 1
+            } else {
+                // A heading, list, fence, rule or HTML ends the quote.
+                break
             }
         }
 
         let nestedSource = quoted.joined(separator: "\n")
         let nestedBlocks = MarkdownParser.parse(nestedSource)
         return .blockquote(blocks: nestedBlocks)
+    }
+
+    /// True when `line` opens a block that can't be lazy paragraph
+    /// continuation text (so it ends a blockquote it follows).
+    private func startsNonParagraphBlock(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        return isHorizontalRule(trimmed)
+            || matchHeading(trimmed) != nil
+            || openingFence(line) != nil
+            || isHTMLBlockStart(line)
+            || listMarker(in: line) != nil
     }
 
     // MARK: - HTML passthrough
