@@ -49,3 +49,17 @@ become a clickable link rather than being stripped away.
 <table>
   <tr><td>Cell A</td><td>Cell B</td></tr>
 </table>
+
+## HTML images
+
+A centred header image, as seen at the top of many READMEs:
+
+<p align="center">
+  <img src="https://picsum.photos/seed/mdread-html/320/120" alt="An HTML image from picsum" width="320">
+</p>
+
+A linked HTML badge (small — it should stay small, and clicking it opens the link):
+
+<a href="https://www.anthropic.com"><img src="https://img.shields.io/badge/mdread-HTML%20image-blue" alt="badge"></a>
+
+Mentioned as code, not rendered: `<img src="x.png">`.

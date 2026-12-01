@@ -247,9 +247,13 @@ nonisolated struct MarkdownParser {
             htmlLines.append(lines[idx])
             idx += 1
         }
-        let text = HTMLText.plainText(from: htmlLines.joined(separator: "\n"))
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.isEmpty ? [] : [.paragraph(text: text)]
+        // Tags are stripped from the text around any <img>, which becomes a
+        // real image block (README headers and badges are often HTML).
+        return Self.splitImageBlocks(htmlLines.joined(separator: "\n")).compactMap { block in
+            guard case .paragraph(let raw) = block else { return block }
+            let text = HTMLText.plainText(from: raw).trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : .paragraph(text: text)
+        }
     }
 
     // MARK: - Tables
@@ -582,11 +586,26 @@ nonisolated struct MarkdownParser {
 
     // MARK: - Inline images
 
-    /// A linked image `[![alt](src)](link)` (groups 1–3) or a bare image
-    /// `![alt](src)` (groups 4–5). The linked form is tried first so its
-    /// surrounding `[` … `](link)` isn't left behind as stray text.
+    /// Matches, in order of preference:
+    /// - a linked Markdown image `[![alt](src)](link)` (groups 1–3);
+    /// - a Markdown image `![alt](src)` (groups 4–5);
+    /// - an HTML image wrapped in a link `<a href="…"><img …></a>` (groups 6–8:
+    ///   double-quoted href, single-quoted href, the `<img>` tag);
+    /// - a bare HTML `<img …>` tag (group 9).
+    /// Linked forms come first so their surrounding markup isn't left behind
+    /// as stray text.
     private static let imageRegex = try! NSRegularExpression(
-        pattern: #"\[!\[([^\]]*)\]\(([^)]*)\)\]\(([^)]*)\)|!\[([^\]]*)\]\(([^)]*)\)"#
+        pattern: #"\[!\[([^\]]*)\]\(([^)]*)\)\]\(([^)]*)\)"#
+            + #"|!\[([^\]]*)\]\(([^)]*)\)"#
+            + #"|<a\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>\s*(<img\b[^>]*>)\s*</a>"#
+            + #"|(<img\b[^>]*>)"#,
+        options: [.caseInsensitive]
+    )
+
+    /// Inline code spans (`` `…` ``), so an image shown *as code* — e.g.
+    /// `` `<img src="x">` `` in documentation — isn't turned into a real one.
+    private static let codeSpanRegex = try! NSRegularExpression(
+        pattern: #"(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)"#
     )
 
     /// Splits paragraph text into an ordered run of text paragraphs and image
@@ -594,11 +613,19 @@ nonisolated struct MarkdownParser {
     /// an image embedded in prose splits the prose around it.
     private static func splitImageBlocks(_ text: String) -> [MarkdownBlock] {
         let ns = text as NSString
-        let matches = imageRegex.matches(
-            in: text,
-            range: NSRange(location: 0, length: ns.length)
-        )
+        let whole = NSRange(location: 0, length: ns.length)
+        let codeRanges = text.contains("`")
+            ? codeSpanRegex.matches(in: text, range: whole).map(\.range)
+            : []
+        let matches = imageRegex.matches(in: text, range: whole).filter { match in
+            !codeRanges.contains { NSIntersectionRange($0, match.range).length > 0 }
+        }
         guard !matches.isEmpty else { return [.paragraph(text: text)] }
+
+        func group(_ match: NSTextCheckingResult, _ index: Int) -> String? {
+            let range = match.range(at: index)
+            return range.location == NSNotFound ? nil : ns.substring(with: range)
+        }
 
         var blocks: [MarkdownBlock] = []
         var cursor = 0
@@ -607,18 +634,52 @@ nonisolated struct MarkdownParser {
                 let gap = NSRange(location: cursor, length: match.range.location - cursor)
                 appendParagraph(ns.substring(with: gap), to: &blocks)
             }
-            let isLinked = match.range(at: 1).location != NSNotFound
-            let alt = ns.substring(with: match.range(at: isLinked ? 1 : 4))
-            let dest = ns.substring(with: match.range(at: isLinked ? 2 : 5))
-            let (url, title) = parseImageDestination(dest)
-            let link = isLinked ? parseImageDestination(ns.substring(with: match.range(at: 3))).url : nil
-            blocks.append(.image(url: url, alt: alt, title: title, link: link))
             cursor = match.range.location + match.range.length
+
+            if let alt = group(match, 1), let dest = group(match, 2) {
+                // [![alt](src)](link)
+                let (url, title) = parseImageDestination(dest)
+                let link = parseImageDestination(group(match, 3) ?? "").url
+                blocks.append(.image(url: url, alt: alt, title: title, link: link))
+            } else if let alt = group(match, 4), let dest = group(match, 5) {
+                // ![alt](src)
+                let (url, title) = parseImageDestination(dest)
+                blocks.append(.image(url: url, alt: alt, title: title, link: nil))
+            } else if let tag = group(match, 8) ?? group(match, 9) {
+                // <img …> or <a href><img …></a> — skipped when there is no src.
+                guard let src = htmlAttribute("src", in: tag), !src.isEmpty else { continue }
+                let link = group(match, 8) != nil
+                    ? (group(match, 6) ?? group(match, 7)).map { HTMLText.plainText(from: $0) }
+                    : nil
+                let title = htmlAttribute("title", in: tag)
+                blocks.append(.image(
+                    url: src,
+                    alt: htmlAttribute("alt", in: tag) ?? "",
+                    title: (title?.isEmpty ?? true) ? nil : title,
+                    link: link
+                ))
+            }
         }
         if cursor < ns.length {
             appendParagraph(ns.substring(from: cursor), to: &blocks)
         }
         return blocks.isEmpty ? [.paragraph(text: text)] : blocks
+    }
+
+    /// Reads attribute `name` from an HTML tag, double-, single- or
+    /// un-quoted, with entities decoded (`&amp;` in URLs).
+    private static func htmlAttribute(_ name: String, in tag: String) -> String? {
+        let pattern = #"(?<![\w-])"# + name + #"\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: tag, range: NSRange(location: 0, length: (tag as NSString).length))
+        else { return nil }
+        for index in 1...3 {
+            let range = match.range(at: index)
+            if range.location != NSNotFound {
+                return HTMLText.plainText(from: (tag as NSString).substring(with: range))
+            }
+        }
+        return nil
     }
 
     private static func appendParagraph(_ text: String, to blocks: inout [MarkdownBlock]) {
