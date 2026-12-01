@@ -582,8 +582,11 @@ nonisolated struct MarkdownParser {
 
     // MARK: - Inline images
 
+    /// A linked image `[![alt](src)](link)` (groups 1–3) or a bare image
+    /// `![alt](src)` (groups 4–5). The linked form is tried first so its
+    /// surrounding `[` … `](link)` isn't left behind as stray text.
     private static let imageRegex = try! NSRegularExpression(
-        pattern: #"!\[([^\]]*)\]\(([^)]*)\)"#
+        pattern: #"\[!\[([^\]]*)\]\(([^)]*)\)\]\(([^)]*)\)|!\[([^\]]*)\]\(([^)]*)\)"#
     )
 
     /// Splits paragraph text into an ordered run of text paragraphs and image
@@ -604,10 +607,12 @@ nonisolated struct MarkdownParser {
                 let gap = NSRange(location: cursor, length: match.range.location - cursor)
                 appendParagraph(ns.substring(with: gap), to: &blocks)
             }
-            let alt = ns.substring(with: match.range(at: 1))
-            let dest = ns.substring(with: match.range(at: 2))
+            let isLinked = match.range(at: 1).location != NSNotFound
+            let alt = ns.substring(with: match.range(at: isLinked ? 1 : 4))
+            let dest = ns.substring(with: match.range(at: isLinked ? 2 : 5))
             let (url, title) = parseImageDestination(dest)
-            blocks.append(.image(url: url, alt: alt, title: title))
+            let link = isLinked ? parseImageDestination(ns.substring(with: match.range(at: 3))).url : nil
+            blocks.append(.image(url: url, alt: alt, title: title, link: link))
             cursor = match.range.location + match.range.length
         }
         if cursor < ns.length {

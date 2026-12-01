@@ -9,7 +9,8 @@ nonisolated enum MarkdownBlock: Equatable, Hashable {
     case codeBlock(language: String?, code: String)
     case blockquote(blocks: [MarkdownBlock])
     case list(MarkdownList)
-    case image(url: String, alt: String, title: String?)
+    /// `link` is set for a linked image, `[![alt](src)](link)` — e.g. a badge.
+    case image(url: String, alt: String, title: String?, link: String?)
     case table(headers: [String], alignments: [ColumnAlignment], rows: [[String]])
     case divider
 }

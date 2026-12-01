@@ -115,8 +115,8 @@ private struct BlockView: View {
             BlockquoteView(blocks: inner, textScale: textScale, baseURL: baseURL, path: path)
         case .list(let list):
             ListView(list: list, baseURL: baseURL, textScale: textScale, path: path)
-        case .image(let url, let alt, let title):
-            ImageBlockView(url: url, alt: alt, title: title, baseURL: baseURL, textScale: textScale)
+        case .image(let url, let alt, let title, let link):
+            ImageBlockView(url: url, alt: alt, title: title, link: link, baseURL: baseURL, textScale: textScale)
         case .table(let headers, let alignments, let rows):
             TableView(headers: headers, alignments: alignments, rows: rows, textScale: textScale, path: path)
         case .divider:
@@ -484,12 +484,20 @@ private struct ImageBlockView: View {
     let url: String
     let alt: String
     let title: String?
+    var link: String? = nil
     let baseURL: URL?
     let textScale: Double
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            imageContent
+            if let destination = linkURL {
+                Link(destination: destination) { imageContent }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.link)
+                    .help(destination.absoluteString)
+            } else {
+                imageContent
+            }
             if let caption {
                 Text(caption)
                     .font(.system(size: 12.5 * textScale, design: .serif))
@@ -499,6 +507,15 @@ private struct ImageBlockView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Web links only — relative targets (e.g. a repo's `LICENSE`) have
+    /// nothing to open from a local reader.
+    private var linkURL: URL? {
+        guard let link, let url = URL(string: link.trimmingCharacters(in: .whitespaces)),
+              let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme)
+        else { return nil }
+        return url
     }
 
     private var caption: String? {
