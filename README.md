@@ -16,7 +16,9 @@ HTML soup, just text laid out the way a book would lay it out.
   Contents** (`⇧⌘T`); the choice is remembered.
 - **Contents sidebar** — **View ▸ Show Table of Contents in Sidebar**
   (`⌃⌘S`, or the toolbar button) pins the same outline to a left sidebar so you
-  can navigate while you read. While it's open, the top panel is hidden.
+  can navigate while you read; the section you're currently reading is
+  highlighted and follows you as you scroll. While it's open, the top panel is
+  hidden.
 - **Back to top** — every `#` – `####` heading carries a small **↑ Top** link
   (hidden while the sidebar is open, since the sidebar already navigates).
 - **Navigation spacing** — **View ▸ Navigation Spacing** switches the contents
@@ -29,12 +31,14 @@ HTML soup, just text laid out the way a book would lay it out.
   reset. Also available as `−` / `%` / `+` controls in the window toolbar.
 - **Find in page** — `⌘F` opens a floating search field; `⌘G` / `⇧⌘G` (or
   `return` / `⇧return`) step through matches and `esc` closes. Case- and
-  diacritic-insensitive, with a live "N of M" count.
+  diacritic-insensitive, with a live "N of M" count. A match inside a long
+  list, quote or table is centred on its own line.
 - **Copy code blocks** — hover any fenced code block and click **Copy** to put
   its contents on the clipboard. Long lines wrap to the column instead of
   scrolling sideways.
 - **Live reload** — re-read the open file at any time with `⌘R`. Edit in your
-  favourite editor, read here.
+  favourite editor, read here — the page reopens where you were, even if you
+  added or removed text above it.
 - **Single document, single window** — open a new file and it replaces what's
   on screen; no tab clutter.
 - **Light and dark mode** — adapts to the system appearance automatically.
@@ -43,11 +47,14 @@ HTML soup, just text laid out the way a book would lay it out.
 
 ### What it renders
 
-- ATX and Setext headings (`#` through `######`, or `===` / `---` underlines)
+- ATX and Setext headings (`#` through `######`, or `===` / `---` underlines);
+  an empty heading (a lone `#`) is dropped
 - Paragraphs with inline `**bold**`, `*italic*`, `` `code` ``, `~~strike~~`,
-  `[links](https://...)` and autolinks
+  `[links](https://...)` and autolinks; HTML entities (`&amp;`, `&#42;`,
+  `&hearts;`, …) show as the character they name and never act as formatting
 - Fenced code blocks (` ``` ` and `~~~`, any length of 3 or more), with an
   optional language label, a hover **Copy** button, and soft-wrapped long lines
+- Indented code blocks (four spaces or a tab)
 - Block quotes (`>` prefix) — they end at a heading, list or code fence
 - Unordered, ordered, and nested lists, plus `[ ]` / `[x]` task lists; list
   items can hold code blocks and further paragraphs
@@ -96,9 +103,10 @@ Or just open `mdread.xcodeproj` in Xcode and hit Run.
 xcodebuild -project mdread.xcodeproj -scheme mdread -destination 'platform=macOS' test
 ```
 
-The `mdreadTests` target covers the Markdown parser (headings, fences, lists,
-quotes, tables, images, HTML), heading anchors and the contents outline,
-text-file detection, image path resolution and find indexing.
+The `mdreadTests` target covers the Markdown parser (headings, fenced and
+indented code, lists, quotes, tables, images, HTML), entity handling, heading
+anchors and the contents outline, reload scroll restoration, text-file
+detection, image path resolution and find indexing.
 
 ## Sample & test documents
 
