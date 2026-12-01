@@ -45,6 +45,14 @@ struct MarkdownView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .background(ReaderTheme.background(for: colorScheme))
+            .environment(\.openURL, OpenURLAction { url in handleLink(url, proxy: proxy) })
+            .task {
+                // Arrived via `other.md#section`: jump once the page has laid out.
+                guard let anchor = reader.pendingAnchor else { return }
+                reader.pendingAnchor = nil
+                try? await Task.sleep(for: .milliseconds(150))
+                scroll(toAnchor: anchor, proxy: proxy)
+            }
             .onChange(of: reader.headingJump) { _, jump in
                 guard let jump else { return }
                 withAnimation(.easeInOut(duration: 0.25)) {
@@ -61,6 +69,39 @@ struct MarkdownView: View {
     }
 
     private static let topAnchor = "mdread.top"
+
+    private static let markdownExtensions: Set<String> = ["md", "markdown", "mdown", "mkdn", "mkd"]
+
+    /// Routes a tapped link: web links go to the browser, `#section` links
+    /// scroll within the document, and links to other Markdown files open
+    /// them here.
+    private func handleLink(_ url: URL, proxy: ScrollViewProxy) -> OpenURLAction.Result {
+        if let scheme = url.scheme?.lowercased() {
+            if ["http", "https", "mailto"].contains(scheme) { return .systemAction }
+            guard scheme == "file" else { return .discarded }
+        }
+        let anchor = url.fragment?.removingPercentEncoding
+        if url.path.isEmpty {
+            if let anchor { scroll(toAnchor: anchor, proxy: proxy) }
+            return .handled
+        }
+        guard let base = baseURL, Self.markdownExtensions.contains(url.pathExtension.lowercased()) else {
+            return .discarded
+        }
+        let target = url.isFileURL
+            ? url
+            : URL(fileURLWithPath: url.path, relativeTo: base.deletingLastPathComponent())
+        reader.openLinkedDocument(target.standardizedFileURL, anchor: anchor)
+        return .handled
+    }
+
+    private func scroll(toAnchor anchor: String, proxy: ScrollViewProxy) {
+        let wanted = anchor.lowercased()
+        guard let index = HeadingAnchor.index(for: blocks)[wanted] else { return }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            proxy.scrollTo(index, anchor: .top)
+        }
+    }
 
     private func topSpacing(for block: MarkdownBlock, isFirst: Bool) -> CGFloat {
         guard !isFirst else { return 0 }

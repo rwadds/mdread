@@ -70,14 +70,17 @@ final class FolderAccess {
 
     /// Shows a folder picker preselected on `folder`. Returns true when the
     /// user granted a folder (which is then remembered).
-    func requestAccess(to folder: URL) -> Bool {
+    func requestAccess(
+        to folder: URL,
+        reason: String = "to show this document's images"
+    ) -> Bool {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.directoryURL = folder
-        panel.title = "Allow Access to Images"
-        panel.message = "mdread needs permission to read “\(folder.lastPathComponent)” to show this document's images."
+        panel.title = "Allow Access to Folder"
+        panel.message = "mdread needs permission to read “\(folder.lastPathComponent)” \(reason)."
         panel.prompt = "Allow Access"
         guard panel.runModal() == .OK, let url = panel.url else { return false }
 

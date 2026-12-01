@@ -24,6 +24,9 @@ final class ReaderState {
     /// Folder to ask the user for when the open document's local images lie
     /// outside every folder granted so far. Nil when nothing is needed.
     var imageFolderNeedingAccess: URL?
+    /// Heading anchor to scroll to once a document opened from a link has
+    /// rendered (`other.md#section`).
+    var pendingAnchor: String?
     /// Latest request to scroll the reader to a heading. A fresh value (new
     /// `id`) is issued per click, so re-selecting the same entry still jumps.
     var headingJump: HeadingJump?
@@ -131,6 +134,25 @@ final class ReaderState {
         if FolderAccess.shared.requestAccess(to: folder) {
             reload()
         }
+    }
+
+    /// Opens a Markdown file linked from the current document, e.g.
+    /// `[guide](docs/guide.md#install)`. Asks for folder access first when
+    /// the sandbox doesn't yet allow reading it.
+    func openLinkedDocument(_ target: URL, anchor: String?) {
+        var granted = FileManager.default.isReadableFile(atPath: target.path)
+        if !granted {
+            granted = FolderAccess.shared.requestAccess(
+                to: target.deletingLastPathComponent(),
+                reason: "to open “\(target.lastPathComponent)”"
+            ) && FileManager.default.isReadableFile(atPath: target.path)
+        }
+        guard granted else {
+            errorMessage = "mdread can't read “\(target.lastPathComponent)”. It may not exist, or access to its folder wasn't allowed."
+            return
+        }
+        pendingAnchor = anchor
+        load(url: target)
     }
 
     func dismissImageAccessBanner() {
