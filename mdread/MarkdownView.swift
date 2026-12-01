@@ -526,40 +526,11 @@ private struct ImageBlockView: View {
     @ViewBuilder
     private var imageContent: some View {
         if let resolved = resolvedURL {
-            if resolved.isFileURL {
-                localImage(resolved)
-            } else {
-                remoteImage(resolved)
+            LoadedImageView(url: resolved) {
+                placeholder(alt.isEmpty ? "Couldn't load image" : alt)
             }
         } else {
             placeholder("Image unavailable")
-        }
-    }
-
-    @ViewBuilder
-    private func remoteImage(_ url: URL) -> some View {
-        AsyncImage(url: url) { phase in
-            switch phase {
-            case .empty:
-                ProgressView()
-                    .controlSize(.small)
-                    .frame(maxWidth: .infinity, minHeight: 72)
-            case .success(let image):
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            case .failure:
-                placeholder(alt.isEmpty ? "Couldn't load image" : alt)
-            @unknown default:
-                placeholder(alt.isEmpty ? "Couldn't load image" : alt)
-            }
-        }
-    }
-
-    private func localImage(_ url: URL) -> some View {
-        LocalImageView(url: url) {
-            placeholder(alt.isEmpty ? "Couldn't load image" : alt)
         }
     }
 
@@ -587,15 +558,28 @@ private struct ImageBlockView: View {
     }
 }
 
-/// Decoded local images, keyed by file URL, so re-renders (find keystrokes,
-/// zoom, scrolling back into view) don't re-read and re-decode from disk.
-enum LocalImageCache {
+/// Decoded images (local and remote), keyed by URL, so re-renders (find
+/// keystrokes, zoom, scrolling back into view) don't re-read, re-download or
+/// re-decode them.
+enum ImageCache {
     static let images = NSCache<NSURL, NSImage>()
+
+    /// Reads a local file or downloads a remote image, off the main actor.
+    nonisolated static func load(_ url: URL) async -> NSImage? {
+        if url.isFileURL {
+            return NSImage(contentsOf: url)
+        }
+        guard let (data, response) = try? await URLSession.shared.data(from: url),
+              (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true
+        else { return nil }
+        return NSImage(data: data)
+    }
 }
 
-/// Shows a local image, decoding it off the main actor on first use and
-/// serving it from `LocalImageCache` thereafter.
-private struct LocalImageView<Placeholder: View>: View {
+/// Shows an image at its natural size (never upscaled past it, shrunk to fit
+/// the column), loading it in the background on first use and serving it from
+/// `ImageCache` thereafter. SVGs, such as README badges, work too.
+private struct LoadedImageView<Placeholder: View>: View {
     let url: URL
     @ViewBuilder let placeholder: () -> Placeholder
     @State private var image: NSImage?
@@ -604,7 +588,7 @@ private struct LocalImageView<Placeholder: View>: View {
     init(url: URL, @ViewBuilder placeholder: @escaping () -> Placeholder) {
         self.url = url
         self.placeholder = placeholder
-        _image = State(initialValue: LocalImageCache.images.object(forKey: url as NSURL))
+        _image = State(initialValue: ImageCache.images.object(forKey: url as NSURL))
     }
 
     var body: some View {
@@ -625,12 +609,8 @@ private struct LocalImageView<Placeholder: View>: View {
         }
         .task(id: url) {
             guard image == nil else { return }
-            let url = self.url
-            let loaded = await Task.detached(priority: .userInitiated) {
-                NSImage(contentsOf: url)
-            }.value
-            if let loaded {
-                LocalImageCache.images.setObject(loaded, forKey: url as NSURL)
+            if let loaded = await ImageCache.load(url) {
+                ImageCache.images.setObject(loaded, forKey: url as NSURL)
                 image = loaded
             } else {
                 failed = true
