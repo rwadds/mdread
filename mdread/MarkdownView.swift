@@ -15,6 +15,8 @@ struct MarkdownView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(FindState.self) private var find
     @Environment(ReaderState.self) private var reader
+    /// Top-level blocks currently on screen (so find knows their contents exist).
+    @State private var visibleBlocks: Set<Int> = []
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -49,6 +51,7 @@ struct MarkdownView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.01) { visible in
+                visibleBlocks = Set(visible)
                 reader.visibleBlocksChanged(firstVisible: visible.min())
             }
             .background(ReaderTheme.background(for: colorScheme))
@@ -76,10 +79,8 @@ struct MarkdownView: View {
                 }
             }
             .onChange(of: find.scrollGeneration) { _, _ in
-                guard let target = find.currentMatch?.topBlock else { return }
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    proxy.scrollTo(target, anchor: .center)
-                }
+                guard let match = find.currentMatch else { return }
+                scroll(toMatch: match, proxy: proxy)
             }
         }
     }
@@ -109,6 +110,30 @@ struct MarkdownView: View {
             : URL(fileURLWithPath: url.path, relativeTo: base.deletingLastPathComponent())
         reader.openLinkedDocument(target.standardizedFileURL, anchor: anchor)
         return .handled
+    }
+
+    /// Scrolls the current find match into view. A match inside a quote, list
+    /// or table is centred on its own line, not on the (possibly huge) block
+    /// that contains it.
+    private func scroll(toMatch match: FindMatch, proxy: ScrollViewProxy) {
+        guard match.path.count > 1 else {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                proxy.scrollTo(match.topBlock, anchor: .center)
+            }
+            return
+        }
+        // The leaf only exists once its block has been created by the lazy
+        // stack. If the block isn't on screen, bring it in first.
+        let blockIsRealized = visibleBlocks.contains(match.topBlock)
+        if !blockIsRealized {
+            proxy.scrollTo(match.topBlock, anchor: .top)
+        }
+        Task { @MainActor in
+            if !blockIsRealized { try? await Task.sleep(for: .milliseconds(60)) }
+            withAnimation(.easeInOut(duration: 0.2)) {
+                proxy.scrollTo(match.path, anchor: .center)
+            }
+        }
     }
 
     private func scroll(toAnchor anchor: String, proxy: ScrollViewProxy) {
@@ -264,6 +289,7 @@ private struct ParagraphView: View {
             .foregroundStyle(.primary)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .id(path)
     }
 }
 
@@ -289,6 +315,7 @@ private struct HeadingView: View {
                 BackToTopLink(textScale: textScale, action: scrollToTop)
             }
         }
+        .id(path)
         .padding(.bottom, bottomPadding)
     }
 
@@ -387,6 +414,7 @@ private struct CodeBlockView: View {
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .id(path)
         .background(Color.codeBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
@@ -503,6 +531,7 @@ private struct ListItemView: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .id(path)
             if !item.children.isEmpty {
                 VStack(alignment: .leading, spacing: 8 * textScale) {
                     ForEach(Array(item.children.enumerated()), id: \.offset) { offset, child in
@@ -747,6 +776,7 @@ private struct TableView: View {
             .frame(maxWidth: cellMaxWidth, alignment: frameAlignment(alignment))
             .padding(.horizontal, Self.cellHorizontalPadding)
             .padding(.vertical, 8)
+            .id(cellPath)
     }
 
     private func frameAlignment(_ alignment: ColumnAlignment) -> Alignment {
