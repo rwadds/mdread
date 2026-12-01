@@ -59,6 +59,10 @@ struct mdreadApp: App {
             CommandGroup(after: .toolbar) {
                 Toggle("Show Table of Contents", isOn: $reader.showsTableOfContents)
                     .keyboardShortcut("t", modifiers: [.command, .shift])
+                    .disabled(reader.showsTOCSidebar)
+
+                Toggle("Show Table of Contents in Sidebar", isOn: $reader.showsTOCSidebar)
+                    .keyboardShortcut("s", modifiers: [.command, .control])
 
                 Divider()
 

@@ -13,6 +13,13 @@ final class ReaderState {
     var showsTableOfContents: Bool {
         didSet { UserDefaults.standard.set(showsTableOfContents, forKey: Self.showsTOCKey) }
     }
+    /// Whether the table of contents is shown in the left sidebar.
+    var showsTOCSidebar: Bool {
+        didSet { UserDefaults.standard.set(showsTOCSidebar, forKey: Self.showsTOCSidebarKey) }
+    }
+    /// Latest request to scroll the reader to a heading. A fresh value (new
+    /// `id`) is issued per click, so re-selecting the same entry still jumps.
+    var headingJump: HeadingJump?
     /// Time from parse completion to the rendered document appearing on screen.
     /// Nil until the view reports it for the current document.
     var viewDuration: TimeInterval?
@@ -23,6 +30,7 @@ final class ReaderState {
     static let maxScale: Double = 2.0
     private static let textScaleKey = "textScale"
     private static let showsTOCKey = "showsTableOfContents"
+    private static let showsTOCSidebarKey = "showsTOCSidebar"
     private static let didRegisterDefaultKey = "didRegisterMarkdownDefault"
     private static let markdownUTI = "net.daringfireball.markdown"
 
@@ -33,6 +41,11 @@ final class ReaderState {
             self.textScale = 1.0
         }
         self.showsTableOfContents = UserDefaults.standard.object(forKey: Self.showsTOCKey) as? Bool ?? true
+        self.showsTOCSidebar = UserDefaults.standard.bool(forKey: Self.showsTOCSidebarKey)
+    }
+
+    func jump(to entry: TOCEntry) {
+        headingJump = HeadingJump(blockIndex: entry.blockIndex)
     }
 
     func load(url: URL) {
@@ -166,6 +179,11 @@ final class ReaderState {
         ]
         return candidates.compactMap { $0 }
     }()
+}
+
+struct HeadingJump: Equatable {
+    let id = UUID()
+    let blockIndex: Int
 }
 
 /// Result of an off-main document load, carried back to the main actor.

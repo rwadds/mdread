@@ -11,24 +11,35 @@ struct ContentView: View {
     var body: some View {
         Group {
             if let document = reader.document {
-                VStack(spacing: 0) {
-                    StatusBarView(document: document, viewDuration: reader.viewDuration)
-                    MarkdownView(blocks: document.blocks, toc: reader.showsTableOfContents ? document.toc : [], textScale: reader.textScale, baseURL: document.url)
+                NavigationSplitView(columnVisibility: sidebarVisibility) {
+                    TOCSidebar(entries: document.toc) { reader.jump(to: $0) }
+                        .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 400)
+                } detail: {
+                    VStack(spacing: 0) {
+                        StatusBarView(document: document, viewDuration: reader.viewDuration)
+                        MarkdownView(
+                            blocks: document.blocks,
+                            toc: reader.showsTableOfContents && !reader.showsTOCSidebar ? document.toc : [],
+                            textScale: reader.textScale,
+                            baseURL: document.url,
+                            showsTopLinks: !reader.showsTOCSidebar
+                        )
                         .onAppear { reader.markViewed() }
+                    }
+                    .id(document.id)
+                    .overlay(alignment: .top) {
+                        if find.isPresented {
+                            FindBar()
+                                .padding(.top, 10)
+                                .padding(.trailing, 18)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
+                    }
+                    .animation(.easeInOut(duration: 0.16), value: find.isPresented)
                 }
-                .id(document.id)
                 .navigationTitle(document.title)
                 .toolbar { zoomToolbar }
-                .overlay(alignment: .top) {
-                    if find.isPresented {
-                        FindBar()
-                            .padding(.top, 10)
-                            .padding(.trailing, 18)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
-                }
-                .animation(.easeInOut(duration: 0.16), value: find.isPresented)
                 .onChange(of: document.id) { _, _ in find.documentDidChange(document) }
             } else {
                 EmptyStateView(onOpen: reader.presentOpenPanel)
@@ -64,6 +75,15 @@ struct ContentView: View {
         } message: { message in
             Text(message)
         }
+    }
+
+    /// Bridges the persisted sidebar preference to the split view, so the
+    /// toolbar's sidebar button and the View menu stay in sync.
+    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(
+            get: { reader.showsTOCSidebar ? .all : .detailOnly },
+            set: { reader.showsTOCSidebar = $0 != .detailOnly }
+        )
     }
 
     @ToolbarContentBuilder

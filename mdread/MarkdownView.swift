@@ -6,8 +6,12 @@ struct MarkdownView: View {
     var toc: [TOCEntry] = []
     let textScale: Double
     var baseURL: URL?
+    /// Show the "↑ Top" links on headings. Off while the sidebar contents are
+    /// visible, since the sidebar already gives a way to navigate.
+    var showsTopLinks = true
     @Environment(\.colorScheme) private var colorScheme
     @Environment(FindState.self) private var find
+    @Environment(ReaderState.self) private var reader
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -30,17 +34,23 @@ struct MarkdownView: View {
                             .id(offset)
                     }
                 }
-                .environment(\.scrollToTop) {
+                .environment(\.scrollToTop, showsTopLinks ? {
                     withAnimation(.easeInOut(duration: 0.3)) {
                         proxy.scrollTo(Self.topAnchor, anchor: .top)
                     }
-                }
+                } : nil)
                 .frame(maxWidth: ReaderMetrics.columnMaxWidth, alignment: .leading)
                 .padding(.horizontal, ReaderMetrics.horizontalPadding)
                 .padding(.vertical, ReaderMetrics.verticalPadding)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .background(ReaderTheme.background(for: colorScheme))
+            .onChange(of: reader.headingJump) { _, jump in
+                guard let jump else { return }
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo(jump.blockIndex, anchor: .top)
+                }
+            }
             .onChange(of: find.scrollGeneration) { _, _ in
                 guard let target = find.currentMatch?.topBlock else { return }
                 withAnimation(.easeInOut(duration: 0.2)) {
