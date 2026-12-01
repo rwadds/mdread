@@ -86,6 +86,54 @@ struct CodeFenceTests {
     }
 }
 
+struct IndentedCodeTests {
+    @Test func fourSpacesMakeACodeBlock() {
+        #expect(MarkdownParser.parse("    let x = 1\n    let y = 2") == [
+            .codeBlock(language: nil, code: "let x = 1\nlet y = 2"),
+        ])
+    }
+
+    @Test func tabIndentMakesACodeBlock() {
+        #expect(MarkdownParser.parse("\tcode") == [.codeBlock(language: nil, code: "code")])
+    }
+
+    @Test func blankLinesInsideAreKeptButTrailingOnesAreNot() {
+        #expect(MarkdownParser.parse("    a\n\n    b\n\ntext") == [
+            .codeBlock(language: nil, code: "a\n\nb"),
+            .paragraph(text: "text"),
+        ])
+    }
+
+    @Test func extraIndentIsPreserved() {
+        #expect(MarkdownParser.parse("    if x {\n        y()\n    }") == [
+            .codeBlock(language: nil, code: "if x {\n    y()\n}"),
+        ])
+    }
+
+    @Test func markdownSyntaxInsideIsLiteral() {
+        #expect(MarkdownParser.parse("    # not a heading\n    - not a list") == [
+            .codeBlock(language: nil, code: "# not a heading\n- not a list"),
+        ])
+    }
+
+    @Test func indentedLineDirectlyAfterParagraphContinuesIt() {
+        #expect(MarkdownParser.parse("text\n    more") == [.paragraph(text: "text more")])
+    }
+
+    @Test func threeSpacesIsNotCode() {
+        #expect(MarkdownParser.parse("   ```\nx\n   ```") == [.codeBlock(language: nil, code: "x")])
+        #expect(MarkdownParser.parse("   plain") == [.paragraph(text: "plain")])
+    }
+
+    @Test func indentedContentUnderAListItemStaysInTheItem() {
+        #expect(MarkdownParser.parse("- item\n\n    more") == [
+            .list(MarkdownList(ordered: false, start: 1, items: [
+                ListItem(text: "item", task: nil, children: [.paragraph(text: "more")]),
+            ])),
+        ])
+    }
+}
+
 struct ListParsingTests {
     @Test func unorderedAndOrdered() {
         let blocks = MarkdownParser.parse("- a\n- b\n\n3. c\n4. d")

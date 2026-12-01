@@ -27,6 +27,13 @@ nonisolated struct MarkdownParser {
                 idx += 1
                 continue
             }
+            // Four+ columns of indent starts an indented code block. (A line
+            // indented under a paragraph or list item never gets here — those
+            // consume it first — so it can't interrupt them.)
+            if leadingIndent(of: line) >= 4 {
+                blocks.append(consumeIndentedCodeBlock())
+                continue
+            }
             if isHorizontalRule(trimmed) {
                 blocks.append(.divider)
                 idx += 1
@@ -166,6 +173,30 @@ nonisolated struct MarkdownParser {
             index = line.index(after: index)
         }
         return String(line[index...])
+    }
+
+    /// A run of lines indented 4+ columns; blank lines between them belong to
+    /// the block, trailing ones don't. One indent level is stripped.
+    private mutating func consumeIndentedCodeBlock() -> MarkdownBlock {
+        let start = idx
+        var codeLines: [String] = []
+        var lastCodeLine = start
+        var cursor = start
+        while cursor < lines.count {
+            let line = lines[cursor]
+            if line.trimmingCharacters(in: .whitespaces).isEmpty {
+                codeLines.append(Self.removingIndent(line, upTo: 4))
+            } else if leadingIndent(of: line) >= 4 {
+                codeLines.append(Self.removingIndent(line, upTo: 4))
+                lastCodeLine = cursor
+            } else {
+                break
+            }
+            cursor += 1
+        }
+        idx = lastCodeLine + 1
+        let kept = codeLines.prefix(lastCodeLine - start + 1)
+        return .codeBlock(language: nil, code: kept.joined(separator: "\n"))
     }
 
     private mutating func consumeBlockquote() -> MarkdownBlock? {
