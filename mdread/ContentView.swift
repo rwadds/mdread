@@ -40,7 +40,6 @@ struct ContentView: View {
                 }
                 .navigationTitle(document.title)
                 .toolbar { zoomToolbar }
-                .onChange(of: document.id) { _, _ in find.documentDidChange(document) }
             } else {
                 EmptyStateView(onOpen: reader.presentOpenPanel)
                     .navigationTitle("mdread")
@@ -52,6 +51,12 @@ struct ContentView: View {
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted, perform: handleDrop)
+        // Lives outside the document branch so it fires on every change —
+        // including opening a file after Close Document — keeping find's
+        // index and matches in step with what's on screen.
+        .onChange(of: reader.document?.id) { _, _ in
+            find.documentDidChange(reader.document)
+        }
         .onOpenURL { url in
             guard url.isFileURL else { return }
             reader.load(url: url)
