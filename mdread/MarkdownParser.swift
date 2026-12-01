@@ -40,6 +40,11 @@ nonisolated struct MarkdownParser {
                 continue
             }
             if let heading = matchHeading(trimmed) {
+                // An empty heading ("#" on its own line) has nothing to show.
+                if case .heading(_, let text) = heading, text.isEmpty {
+                    idx += 1
+                    continue
+                }
                 blocks.append(heading)
                 idx += 1
                 continue
@@ -90,7 +95,8 @@ nonisolated struct MarkdownParser {
         }
         guard level > 0 else { return nil }
         let afterHashes = trimmed.index(trimmed.startIndex, offsetBy: level)
-        guard afterHashes < trimmed.endIndex else { return nil }
+        // Hashes alone ("#", "###") are an empty heading, not text.
+        guard afterHashes < trimmed.endIndex else { return .heading(level: level, text: "") }
         let firstAfter = trimmed[afterHashes]
         guard firstAfter == " " || firstAfter == "\t" else { return nil }
         var content = String(trimmed[trimmed.index(after: afterHashes)...])

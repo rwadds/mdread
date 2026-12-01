@@ -31,6 +31,38 @@ struct HeadingParsingTests {
         #expect(MarkdownParser.parse("#nospace") == [.paragraph(text: "#nospace")])
     }
 
+    @Test func emptyHeadingsAreDropped() {
+        // A lone "#" used to show up as a literal "#".
+        #expect(MarkdownParser.parse("#").isEmpty)
+        #expect(MarkdownParser.parse("###").isEmpty)
+        #expect(MarkdownParser.parse("# #").isEmpty)
+        #expect(MarkdownParser.parse("## ##").isEmpty)
+        #expect(MarkdownParser.parse("# ").isEmpty)
+    }
+
+    @Test func emptyHeadingBetweenParagraphsLeavesNoTrace() {
+        #expect(MarkdownParser.parse("before\n\n#\n\nafter") == [
+            .paragraph(text: "before"),
+            .paragraph(text: "after"),
+        ])
+    }
+
+    @Test func emptyHeadingEndsAParagraph() {
+        #expect(MarkdownParser.parse("text\n#\nmore") == [
+            .paragraph(text: "text"),
+            .paragraph(text: "more"),
+        ])
+    }
+
+    @Test func hashRunsThatAreNotHeadingsStayText() {
+        #expect(MarkdownParser.parse("#######") == [.paragraph(text: "#######")])
+        #expect(MarkdownParser.parse("#hashtag") == [.paragraph(text: "#hashtag")])
+    }
+
+    @Test func emptyHeadingsDoNotAppearInTheOutline() {
+        #expect(TOCEntry.entries(for: MarkdownParser.parse("# Real\n\n#\n\n## Also real")).map(\.title) == ["Real", "Also real"])
+    }
+
     @Test func setextHeadings() {
         #expect(MarkdownParser.parse("Title\n=====\n\nSub\n---") == [
             .heading(level: 1, text: "Title"),
