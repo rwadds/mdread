@@ -111,33 +111,61 @@ nonisolated struct MarkdownParser {
         return nil
     }
 
-    private mutating func consumeFencedCodeBlock() -> MarkdownBlock? {
-        let line = lines[idx]
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
-        let fence: String
-        if trimmed.hasPrefix("```") {
-            fence = "```"
-        } else if trimmed.hasPrefix("~~~") {
-            fence = "~~~"
-        } else {
-            return nil
-        }
-        let langStart = trimmed.index(trimmed.startIndex, offsetBy: fence.count)
-        let language = String(trimmed[langStart...]).trimmingCharacters(in: .whitespaces)
-        let normalizedLanguage = language.isEmpty ? nil : language
+    /// An opening code fence: a run of 3+ backticks or tildes.
+    private struct Fence {
+        let marker: Character
+        let length: Int
+        /// Columns the fence is indented by — stripped from each code line.
+        let indent: Int
+        let info: String
+    }
 
+    private func openingFence(_ line: String) -> Fence? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard let marker = trimmed.first, marker == "`" || marker == "~" else { return nil }
+        let length = trimmed.prefix(while: { $0 == marker }).count
+        guard length >= 3 else { return nil }
+        let info = trimmed.dropFirst(length).trimmingCharacters(in: .whitespaces)
+        // "```foo```" on one line is inline code, not a fence.
+        if marker == "`", info.contains("`") { return nil }
+        return Fence(marker: marker, length: length, indent: leadingIndent(of: line), info: info)
+    }
+
+    /// A closing fence uses the same character, is at least as long as the
+    /// opening one, and has nothing else on the line.
+    private func isClosingFence(_ line: String, for fence: Fence) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        let run = trimmed.prefix(while: { $0 == fence.marker }).count
+        return run >= fence.length && run == trimmed.count
+    }
+
+    private mutating func consumeFencedCodeBlock() -> MarkdownBlock? {
+        guard let fence = openingFence(lines[idx]) else { return nil }
         idx += 1
         var codeLines: [String] = []
         while idx < lines.count {
             let current = lines[idx]
-            if current.trimmingCharacters(in: .whitespaces).hasPrefix(fence) {
+            if isClosingFence(current, for: fence) {
                 idx += 1
                 break
             }
-            codeLines.append(current)
+            codeLines.append(Self.removingIndent(current, upTo: fence.indent))
             idx += 1
         }
-        return .codeBlock(language: normalizedLanguage, code: codeLines.joined(separator: "\n"))
+        return .codeBlock(language: fence.info.isEmpty ? nil : fence.info,
+                          code: codeLines.joined(separator: "\n"))
+    }
+
+    /// Drops up to `columns` of leading indentation (tabs count as 4).
+    private static func removingIndent(_ line: String, upTo columns: Int) -> String {
+        var removed = 0
+        var index = line.startIndex
+        while index < line.endIndex, removed < columns {
+            let ch = line[index]
+            if ch == " " { removed += 1 } else if ch == "\t" { removed += 4 } else { break }
+            index = line.index(after: index)
+        }
+        return String(line[index...])
     }
 
     private mutating func consumeBlockquote() -> MarkdownBlock? {
@@ -491,7 +519,7 @@ nonisolated struct MarkdownParser {
             }
             if isHorizontalRule(trimmed) { break }
             if matchHeading(trimmed) != nil { break }
-            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") { break }
+            if openingFence(current) != nil { break }
             if trimmed.hasPrefix(">") { break }
             if isHTMLBlockStart(current) { break }
             if isTableStart(at: idx) { break }
