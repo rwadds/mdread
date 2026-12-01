@@ -13,6 +13,9 @@ struct MarkdownView: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    Color.clear
+                        .frame(height: 0)
+                        .id(Self.topAnchor)
                     if toc.count >= 2 {
                         TableOfContentsView(entries: toc, textScale: textScale) { entry in
                             withAnimation(.easeInOut(duration: 0.25)) {
@@ -25,6 +28,11 @@ struct MarkdownView: View {
                         BlockView(block: block, textScale: textScale, baseURL: baseURL, path: [offset])
                             .padding(.top, topSpacing(for: block, isFirst: offset == 0))
                             .id(offset)
+                    }
+                }
+                .environment(\.scrollToTop) {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        proxy.scrollTo(Self.topAnchor, anchor: .top)
                     }
                 }
                 .frame(maxWidth: ReaderMetrics.columnMaxWidth, alignment: .leading)
@@ -41,6 +49,8 @@ struct MarkdownView: View {
             }
         }
     }
+
+    private static let topAnchor = "mdread.top"
 
     private func topSpacing(for block: MarkdownBlock, isFirst: Bool) -> CGFloat {
         guard !isFirst else { return 0 }
@@ -60,6 +70,12 @@ struct MarkdownView: View {
             return 18
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Scrolls the reader back to the top of the document (above the contents
+    /// panel). `nil` outside a `MarkdownView`.
+    @Entry var scrollToTop: (() -> Void)? = nil
 }
 
 private enum ReaderMetrics {
@@ -186,17 +202,29 @@ private struct HeadingView: View {
     let textScale: Double
     let path: [Int]
     @Environment(FindState.self) private var find
+    @Environment(\.scrollToTop) private var scrollToTop
 
     var body: some View {
-        Text(find.highlighted(text, path: path))
-            .font(.system(size: size, weight: weight, design: .serif))
-            .lineSpacing(2 * textScale)
-            .tracking(tracking)
-            .textCase(textCase)
-            .foregroundStyle(foregroundStyle)
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, bottomPadding)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(find.highlighted(text, path: path))
+                .font(.system(size: size, weight: weight, design: .serif))
+                .lineSpacing(2 * textScale)
+                .tracking(tracking)
+                .textCase(textCase)
+                .foregroundStyle(foregroundStyle)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if showsTopLink, let scrollToTop {
+                BackToTopLink(textScale: textScale, action: scrollToTop)
+            }
+        }
+        .padding(.bottom, bottomPadding)
+    }
+
+    /// `#`, `##` and `###` get a link back to the top — except the very first
+    /// block of the document, which is already at the top.
+    private var showsTopLink: Bool {
+        level <= 3 && path != [0]
     }
 
     private var size: CGFloat {
@@ -238,6 +266,26 @@ private struct HeadingView: View {
         case 2: return 6
         default: return 4
         }
+    }
+}
+
+private struct BackToTopLink: View {
+    let textScale: Double
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Label("Top", systemImage: "arrow.up")
+                .labelStyle(.titleAndIcon)
+                .font(.system(size: 11.5 * textScale, weight: .medium))
+                .foregroundStyle(isHovering ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.tertiary))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .onHover { isHovering = $0 }
+        .help("Back to top")
     }
 }
 
