@@ -36,6 +36,9 @@ HTML soup, just text laid out the way a book would lay it out.
 - **Copy code blocks** — hover any fenced code block and click **Copy** to put
   its contents on the clipboard. Long lines wrap to the column instead of
   scrolling sideways.
+- **Copy a passage** — right-click any block and choose **Copy Passage…** to
+  open a window with that block and up to ten blocks either side, formatted
+  and selectable. Drag across paragraphs, press `⌘C`, then `⌘W` to close it.
 - **Live reload** — re-read the open file at any time with `⌘R`. Edit in your
   favourite editor, read here — the page reopens where you were, even if you
   added or removed text above it.
@@ -144,6 +147,9 @@ mdread/
     ├── HTMLText.swift         Raw-HTML passthrough (tags stripped to text)
     ├── HeadingAnchor.swift    GitHub-style #anchor slugs for in-page links
     ├── MarkdownView.swift     SwiftUI renderer + typography + code copy + TOC
+    ├── PassageCopy.swift      "Copy Passage…" block range + formatted text
+    ├── PassageWindow.swift    Copy Passage window (one selectable text view)
+    ├── RightClickMenu.swift   Right-click menu over selectable text
     ├── TOCSidebar.swift       Contents sidebar
     ├── FolderAccess.swift     Image path resolving + remembered folder grants
     ├── TextFileCheck.swift    Rejects non-text files on drop/open

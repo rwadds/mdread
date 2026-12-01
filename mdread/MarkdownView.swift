@@ -37,6 +37,11 @@ struct MarkdownView: View {
                         BlockView(block: block, textScale: textScale, baseURL: baseURL, path: [offset])
                             .padding(.top, topSpacing(for: block, isFirst: offset == 0))
                             .id(offset)
+                            .overlay {
+                                RightClickMenu(items: [
+                                    RightClickMenuItem(title: "Copy Passage…") { copyPassage(around: offset) },
+                                ])
+                            }
                     }
                 }
                 .scrollTargetLayout()
@@ -144,6 +149,16 @@ struct MarkdownView: View {
         }
     }
 
+    /// Opens a copy window with the block at `index` and up to
+    /// `PassageCopy.radius` blocks either side of it.
+    private func copyPassage(around index: Int) {
+        let range = PassageCopy.range(around: index, count: blocks.count)
+        PassageWindowController.show(
+            blocks: Array(blocks[range]),
+            textScale: textScale,
+            documentTitle: reader.document?.title ?? "Document"
+        )
+    }
     private func topSpacing(for block: MarkdownBlock, isFirst: Bool) -> CGFloat {
         guard !isFirst else { return 0 }
         switch block {
